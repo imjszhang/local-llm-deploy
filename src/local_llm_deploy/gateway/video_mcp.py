@@ -94,7 +94,50 @@ def connection_info(handler, app):
     return {'endpoint': base + '/mcp', 'lanEndpoints': lan, 'transport': 'Streamable HTTP',
             'protocolVersions': list(VERSIONS), 'readOnly': True, 'authentication': 'none (same as library browsing)',
             'tools': [{'name': t['name'], 'description': t['description']} for t in TOOLS],
-            'instructions': INSTRUCTIONS}
+            'instructions': INSTRUCTIONS, 'wxchannels': wxchannels_connection_info(handler)}
+
+
+def wxchannels_connection_info(handler):
+    """Describe the authorized Hub service, never its upstream or credentials."""
+    result = {
+        'endpoint': None, 'lanEndpoints': [], 'transport': 'Streamable HTTP',
+        'available': False, 'status': 'unconfigured', 'tools': [],
+        'authentication': {'type': 'bearer', 'credential': 'device_token',
+                           'header': 'Authorization', 'scheme': 'Bearer'},
+        'managementPath': '/mcp-hub/', 'windowRequired': True,
+        'windowInstructions': '在服务器上的微信聊天中打开分享视频，保持由兼容入口打开的网页版视频号窗口开启；'
+                              '侧栏原生视频号窗口不提供 MCP 桥接。退出微信、关闭兼容窗口或电脑休眠后需重新打开。',
+        'permissions': {'read': '查询连接状态、观看历史、账号、视频及下载任务',
+                        'generate': 'download_wxchannels_video 提交下载到服务器的下载器目录'},
+        'downloadDestination': 'server downloader directory; not the agent device or archive automatically',
+    }
+    guide = getattr(getattr(handler, 'context', None), 'mcp_guide', None)
+    if guide is None:
+        return result
+    snapshot = guide.snapshot(handler.headers.get('Host'))
+    service = next((s for s in snapshot.get('services', []) if s.get('id') == 'wxchannels'), None)
+    if not service:
+        return result
+    result.update(endpoint=service.get('url'), available=service.get('available', False),
+                  status=service.get('status', 'unknown'))
+    # Read only the service allowlist from the same validated store as the guide.
+    # No URL, environment, arguments or other upstream configuration is published.
+    try:
+        spec = next((s for s in guide.store.load()['services'] if s['id'] == 'wxchannels'), {})
+        result['tools'] = [{'name': name} for name in spec.get('allowed_tools', [])]
+    except (OSError, ValueError, AttributeError):
+        pass
+    endpoint = result['endpoint']
+    if endpoint and snapshot.get('scope') != 'local':
+        parsed = urlsplit(endpoint)
+        if parsed.hostname in local_addresses() | {'localhost', '127.0.0.1', '::1', socket.gethostname().lower()}:
+            for address in sorted(local_addresses()):
+                ip = ipaddress.ip_address(address)
+                if ip.version == 4 and ip.is_private and not ip.is_loopback and not ip.is_link_local:
+                    result['lanEndpoints'].append(f'{parsed.scheme}://{address}:{parsed.port}{parsed.path}')
+        elif snapshot.get('scope') == 'public':
+            result['lanEndpoints'] = [endpoint]
+    return result
 
 
 def stored_video(app, ident):

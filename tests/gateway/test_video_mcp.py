@@ -2,7 +2,9 @@
 import json
 from pathlib import Path
 import sqlite3
+from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 from tests.gateway import test_gateway_video as fixtures
 
@@ -120,6 +122,37 @@ class VideoMcpTests(unittest.TestCase):
         self.assertTrue(info['readOnly'])
         self.assertEqual(len(info['tools']), 6)
         self.assertEqual(info['endpoint'], f'http://127.0.0.1:{self.gateway.server_port}/video/mcp')
+        self.assertIsNone(info['wxchannels']['endpoint'])
+        self.assertFalse(info['wxchannels']['available'])
+
+    def test_video_help_describes_authenticated_channels_without_secrets(self):
+        config = {'services': [{'id': 'wxchannels', 'allowed_tools': ['get_wxchannels_status',
+                                                                   'download_wxchannels_video'],
+                                'url': 'http://upstream-private:2022/mcp',
+                                'env': {'TOKEN': 'upstream-secret'}}]}
+        snapshot = {'scope': 'lan', 'services': [{'id': 'wxchannels', 'available': True,
+                                                'status': 'running',
+                                                'url': 'http://127.0.0.1:8899/mcp/wxchannels'}],
+                    'private': 'must-not-copy'}
+        self.context.mcp_guide = SimpleNamespace(snapshot=lambda authority: snapshot,
+                                                store=SimpleNamespace(load=lambda: config))
+        with patch('local_llm_deploy.gateway.video_mcp.local_addresses', return_value={'192.168.0.135'}):
+            status, payload, _ = self.request('/video/api/v1/mcp.json')
+        self.assertEqual(status, 200)
+        info = json.loads(payload)['wxchannels']
+        self.assertTrue(info['available'])
+        self.assertTrue(info['windowRequired'])
+        self.assertEqual(info['authentication']['credential'], 'device_token')
+        self.assertEqual(info['lanEndpoints'], ['http://192.168.0.135:8899/mcp/wxchannels'])
+        self.assertEqual(len(info['tools']), 2)
+        for secret in ('upstream-private', 'upstream-secret', 'must-not-copy'):
+            self.assertNotIn(secret, payload.decode())
+        snapshot.update(scope='local')
+        snapshot['services'][0].update(status='pending_restart', available=False)
+        info = json.loads(self.request('/video/api/v1/mcp.json')[1])['wxchannels']
+        self.assertEqual(info['lanEndpoints'], [])
+        self.assertFalse(info['available'])
+        self.assertEqual(info['status'], 'pending_restart')
 
 
 if __name__ == '__main__':
