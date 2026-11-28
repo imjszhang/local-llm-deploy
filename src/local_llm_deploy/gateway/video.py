@@ -7,7 +7,10 @@ import os
 from pathlib import Path
 import re
 import sqlite3
+import shutil
 import subprocess
+import threading
+from uuid import uuid4
 from urllib.parse import parse_qs, urlsplit, quote
 
 from .apps import app_remainder, video_home, video_node, video_root
@@ -307,6 +310,34 @@ def resolve_media(home, video, kind, variant='source'):
     return absolute
 
 
+_COVER_LOCK = threading.Lock()
+
+
+def first_frame(source):
+    """Cache a local poster atomically; bound concurrent ffmpeg work."""
+    cover = Path(str(source) + '.first-frame.jpg')
+    with _COVER_LOCK:
+        if cover.is_file() and cover.stat().st_size and cover.stat().st_mtime_ns >= source.stat().st_mtime_ns:
+            return cover
+        temp = cover.with_name(cover.name + '.' + uuid4().hex + '.jpg')
+        try:
+            ffmpeg = shutil.which('ffmpeg') or next((str(p) for p in (
+                Path('/opt/homebrew/bin/ffmpeg'), Path('/usr/local/bin/ffmpeg')
+            ) if p.is_file()), 'ffmpeg')
+            subprocess.run([
+                ffmpeg, '-nostdin', '-loglevel', 'error', '-i', str(source),
+                '-map', '0:v:0', '-frames:v', '1', '-vf', 'scale=480:-2', str(temp),
+            ], check=True, timeout=30, capture_output=True)
+            if not temp.stat().st_size:
+                return None
+            temp.replace(cover)
+            return cover
+        except (OSError, subprocess.SubprocessError):
+            return None
+        finally:
+            temp.unlink(missing_ok=True)
+
+
 def _json(writer, status, payload):
     body = json.dumps(payload, ensure_ascii=False).encode()
     writer.start(status, {'Content-Type': 'application/json; charset=utf-8', **CORS})
@@ -530,6 +561,10 @@ class VideoApp:
             if variant not in ('source', 'burn', 'soft'):
                 raise RoutingError(400, 'Unknown media variant')
             path = resolve_media(self.home, video, kind, variant)
+            if path is None and kind == 'thumb' and video.get('platform') == 'wxchannels':
+                source = resolve_media(self.home, video, 'media')
+                if source is not None:
+                    path = first_frame(source)
             if path is None:
                 raise RoutingError(404, 'Thumbnail not found' if kind == 'thumb' else 'Media not found')
             disposition = None
