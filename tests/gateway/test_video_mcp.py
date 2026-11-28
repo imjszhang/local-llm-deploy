@@ -136,14 +136,14 @@ class VideoMcpTests(unittest.TestCase):
                     'private': 'must-not-copy'}
         self.context.mcp_guide = SimpleNamespace(snapshot=lambda authority: snapshot,
                                                 store=SimpleNamespace(load=lambda: config))
-        with patch('local_llm_deploy.gateway.video_mcp.local_addresses', return_value={'192.168.0.135'}):
+        with patch('local_llm_deploy.gateway.video_mcp.local_addresses', return_value={'192.168.77.10'}):
             status, payload, _ = self.request('/video/api/v1/mcp.json')
         self.assertEqual(status, 200)
         info = json.loads(payload)['wxchannels']
         self.assertTrue(info['available'])
         self.assertTrue(info['windowRequired'])
         self.assertEqual(info['authentication']['credential'], 'device_token')
-        self.assertEqual(info['lanEndpoints'], ['http://192.168.0.135:8899/mcp/wxchannels'])
+        self.assertEqual(info['lanEndpoints'], ['http://192.168.77.10:8899/mcp/wxchannels'])
         self.assertEqual(len(info['tools']), 2)
         for secret in ('upstream-private', 'upstream-secret', 'must-not-copy'):
             self.assertNotIn(secret, payload.decode())
