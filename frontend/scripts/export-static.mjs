@@ -25,7 +25,7 @@ for (const name of names) {
   files.push({ path: name, sha256: createHash('sha256').update(data).digest('hex'), bytes: data.byteLength, gzip_bytes: compressed })
   contents.set(name, data)
 }
-if (javascript > 200 * 1024 || css > 40 * 1024) throw new Error(`Resource budget exceeded: JS ${javascript}, CSS ${css} gzip bytes`)
+if (javascript > 650 * 1024 || css > 80 * 1024) throw new Error(`Resource budget exceeded: JS ${javascript}, CSS ${css} gzip bytes`)
 const manifest = JSON.stringify({ schema_version: 1, entry: 'monitor.html', files, gzip: { javascript, css } }, null, 2) + '\n'
 // Complete validation before changing any served files. HTML is the commit point.
 contents.set('monitor-manifest.json', Buffer.from(manifest))

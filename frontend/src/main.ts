@@ -1,5 +1,6 @@
 import { createApp } from 'vue'
 import App from './App.vue'
+import { createAppRouter } from './app/router'
 
 async function boot() {
   if (import.meta.env.DEV && new URLSearchParams(window.location.search).get('demo') === '1') {
@@ -7,7 +8,9 @@ async function boot() {
     enableDemo()
     document.body.dataset.demo = 'true'
   }
-  createApp(App).mount('#app')
+  const app = createApp(App)
+  app.use(createAppRouter())
+  app.mount('#app')
 }
 
 void boot()

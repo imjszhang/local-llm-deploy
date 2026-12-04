@@ -158,17 +158,26 @@ function reset() {
       </div>
     </div>
     <div v-if="restricted" class="empty-state">
-      <div class="empty-symbol" aria-hidden="true">⌑</div>
+      <div class="empty-symbol" aria-hidden="true">
+        <svg viewBox="0 0 20 20" fill="none">
+          <rect x="4" y="9" width="12" height="8" rx="2" stroke="currentColor" stroke-width="1.5" />
+          <path d="M7 9V6.5a3 3 0 0 1 6 0V9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+        </svg>
+      </div>
       <h3>连接你的模型服务</h3>
       <p>
         系统公开概览仍可查看。应用网关 API Key 后，解锁完整模型清单与运行详情。
       </p>
       <button class="button button--primary" @click="openAccess">
-        设置访问凭据 <span aria-hidden="true">↗</span>
+        设置访问凭据
       </button>
     </div>
     <div v-else-if="unsupported" class="empty-state">
-      <div class="empty-symbol" aria-hidden="true">↗</div>
+      <div class="empty-symbol" aria-hidden="true">
+        <svg viewBox="0 0 20 20" fill="none">
+          <path d="M10 15V5m0 0-4 4m4-4 4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </div>
       <h3>网关需要升级</h3>
       <p>
         当前网关尚未提供监控 API
@@ -183,12 +192,20 @@ function reset() {
       <span class="loading-dot" /> 正在读取模型状态…
     </div>
     <div v-else-if="unavailable && !models.length" class="empty-state">
-      <div class="empty-symbol" aria-hidden="true">↻</div>
+      <div class="empty-symbol" aria-hidden="true">
+        <svg viewBox="0 0 20 20" fill="none">
+          <path d="M16 10a6 6 0 1 1-1.7-4.2M16 4v3.5h-3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </div>
       <h3>模型清单暂时不可用</h3>
       <p>尚未成功获取模型状态。请检查上方的更新提示后重试。</p>
     </div>
     <div v-else-if="!models.length" class="empty-state">
-      <div class="empty-symbol" aria-hidden="true">◇</div>
+      <div class="empty-symbol" aria-hidden="true">
+        <svg viewBox="0 0 20 20" fill="none">
+          <path d="M10 3 17 7v6l-7 4-7-4V7l7-4Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+        </svg>
+      </div>
       <h3>暂无模型</h3>
       <p>模型注册或 Ollama 发现成功后会显示在这里。</p>
     </div>
@@ -295,6 +312,12 @@ function reset() {
                 </div>
                 <div
                   class="meter"
+                  :class="{
+                    'meter--hot': percent(model.budget.used, model.budget.total) >= 90,
+                    'meter--warn':
+                      percent(model.budget.used, model.budget.total) >= 75 &&
+                      percent(model.budget.used, model.budget.total) < 90,
+                  }"
                   role="img"
                   :aria-label="`预留 ${number(model.budget.used)}，总预算 ${number(model.budget.total)} token`"
                 >

@@ -1,0 +1,1 @@
+var e=Symbol(`console`);export{e as t};

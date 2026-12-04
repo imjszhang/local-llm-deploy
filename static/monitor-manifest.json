@@ -3,34 +3,94 @@
   "entry": "monitor.html",
   "files": [
     {
-      "path": "monitor-assets/ChatWorkspace-BDSotk4W.css",
-      "sha256": "6587f692549a317975b6763862b5829acf05f6923a90d96e8ce97a2ce1b8da0c",
-      "bytes": 25639,
-      "gzip_bytes": 5469
+      "path": "monitor-assets/AgentsWorkspace-DDhlJt6d.js",
+      "sha256": "9202e19d5770d274b6a95eacdad48ac4dcd031b8d66ed6a98de8afc3014c1293",
+      "bytes": 528408,
+      "gzip_bytes": 132990
     },
     {
-      "path": "monitor-assets/ChatWorkspace-CEQAePTe.js",
-      "sha256": "8941e983bf7d96988cf8ea2c2a83d467c8039b57bc26989fc60e37519a79d438",
-      "bytes": 185269,
-      "gzip_bytes": 71857
+      "path": "monitor-assets/AgentsWorkspace-SP6jbzK7.css",
+      "sha256": "1194762824b5673f31e319402c2073a9419be37d2bf6fa3fc745b27009e17857",
+      "bytes": 7470,
+      "gzip_bytes": 1727
     },
     {
-      "path": "monitor-assets/McpWorkspace-DBWuE-0g.css",
-      "sha256": "68f87246e85d0b1ca7f24e9003b2784fb02228b3a40b8f50eb477c23f570743d",
-      "bytes": 10282,
-      "gzip_bytes": 2793
+      "path": "monitor-assets/BentoHomeWorkspace-BgEKImop.js",
+      "sha256": "7cb477a166fd1ca6efe1462097907edd2f98edc636b8fbf1b33eb5fcf35e303c",
+      "bytes": 153888,
+      "gzip_bytes": 50983
     },
     {
-      "path": "monitor-assets/McpWorkspace-JaM-SFhf.js",
-      "sha256": "c6adb378cd567f33a2fb4c5f28d71d1731f28155be1d798787d2333c46b92a3a",
-      "bytes": 29962,
-      "gzip_bytes": 10499
+      "path": "monitor-assets/BentoHomeWorkspace-RjeC4MDq.css",
+      "sha256": "0ce684590a1f5be888aa53a741a329e4743849f2cc2c51502a6046a8b17ed5f7",
+      "bytes": 10139,
+      "gzip_bytes": 1931
     },
     {
-      "path": "monitor-assets/monitor-B9ZPm3IW.js",
-      "sha256": "a4b748e53e34d9265b1b80114d041a6930eea760a0c85262b617c48390d9405e",
-      "bytes": 136279,
-      "gzip_bytes": 49632
+      "path": "monitor-assets/ChatWorkspace-Bdwh5I8r.js",
+      "sha256": "3b7085958882624cbfe03747418590354aa9959c964633a6893d7718fb3cd1d0",
+      "bytes": 215280,
+      "gzip_bytes": 81784
+    },
+    {
+      "path": "monitor-assets/ChatWorkspace-SEJk2XDq.css",
+      "sha256": "c5380d013becdd82d95fbea5baa1307f7e73744135d3397c307d270096201bf9",
+      "bytes": 24016,
+      "gzip_bytes": 4970
+    },
+    {
+      "path": "monitor-assets/GuideWorkspace-Bn32wU_B.css",
+      "sha256": "d69a982b555b2f81cbef32c018de55519dc4365f53f06fb5baba92341adb5897",
+      "bytes": 3842,
+      "gzip_bytes": 1040
+    },
+    {
+      "path": "monitor-assets/GuideWorkspace-jEKiVIEj.js",
+      "sha256": "399e5f208e72ba1c26c52410d62338ce226099a9e2013c508f0196587c247bdd",
+      "bytes": 6676,
+      "gzip_bytes": 2662
+    },
+    {
+      "path": "monitor-assets/McpWorkspace-Bkw0b2NH.js",
+      "sha256": "7ffa3d2d97d63d23c8ffb1595488d61ef4ca4b5115d2ed90a4f2a62c8b639ab8",
+      "bytes": 31510,
+      "gzip_bytes": 11068
+    },
+    {
+      "path": "monitor-assets/McpWorkspace-DhenPv5X.css",
+      "sha256": "8b493ed9ceef516611ac088a003e773b1d35c1442e6158c7f4e8d5f4b656f872",
+      "bytes": 12491,
+      "gzip_bytes": 2880
+    },
+    {
+      "path": "monitor-assets/_plugin-vue_export-helper-BDNMzG2s.js",
+      "sha256": "27e87fe62aa760227b7529576953d8314891fd2aec28e0a3f03aece406f2d7d7",
+      "bytes": 84,
+      "gzip_bytes": 99
+    },
+    {
+      "path": "monitor-assets/context-CgOQAGmZ.js",
+      "sha256": "b6a7d66ef0311ca823fd33f5bc146e70fc6279fdbfcccbdbe758cc74ff5bf8fe",
+      "bytes": 39,
+      "gzip_bytes": 59
+    },
+    {
+      "path": "monitor-assets/createLucideIcon-BLcnL5g9.js",
+      "sha256": "7c0c026c10a9d8447c191fddd9510b4de5c9a303f4b41ad684df786d2151fd22",
+      "bytes": 1213,
+      "gzip_bytes": 715
+    },
+    {
+      "path": "monitor-assets/external-link-DDTRBOIK.js",
+      "sha256": "afe91c45af98bae238bacc379d8559524c1431c49a6297963588f61723fa9be8",
+      "bytes": 251,
+      "gzip_bytes": 198
+    },
+    {
+      "path": "monitor-assets/monitor-Bnfk-7ac.js",
+      "sha256": "fea8965b1c256be9051e808cc6209e9e97e2f51afafd23268348668f2c129888",
+      "bytes": 150890,
+      "gzip_bytes": 51695
     },
     {
       "path": "monitor-assets/monitor-icon-DHaTF3UT.svg",
@@ -39,20 +99,32 @@
       "gzip_bytes": 169
     },
     {
-      "path": "monitor-assets/monitor-wnfHQpkx.css",
-      "sha256": "bb466cea854f71f7d088412bf759b64017ba916803bb25dcdb7598afd4f8b007",
-      "bytes": 37049,
-      "gzip_bytes": 8546
+      "path": "monitor-assets/monitor-qKw4gMW3.css",
+      "sha256": "c4d600be9bf03762caeaedcf97df01f919ab39dc1bce63823d83bc63b240259c",
+      "bytes": 65103,
+      "gzip_bytes": 13297
+    },
+    {
+      "path": "monitor-assets/runtime-dom_esm-bundler-E0PsRcZ6.js",
+      "sha256": "0a3a848e07e95867a93b199512ed5ca19731b733c034fd495038cadde757d7db",
+      "bytes": 79900,
+      "gzip_bytes": 30935
+    },
+    {
+      "path": "monitor-assets/x-zbV48Kcp.js",
+      "sha256": "048d365cb37def6f0c69bddad4fdfd1229aabc175d47a76e160ac576eff85bdd",
+      "bytes": 1185,
+      "gzip_bytes": 715
     },
     {
       "path": "monitor.html",
-      "sha256": "d798bdb2cd73203a0dda25c2beea8af920627181071d0df9ea64de75a573552d",
-      "bytes": 723,
-      "gzip_bytes": 461
+      "sha256": "8002061fb2fe21c0a8b79ce9c94d08382164a4f0e41242786f8336c07d01e746",
+      "bytes": 1808,
+      "gzip_bytes": 848
     }
   ],
   "gzip": {
-    "javascript": 131988,
-    "css": 16808
+    "javascript": 363903,
+    "css": 25845
   }
 }

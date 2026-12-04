@@ -1,112 +1,383 @@
-:root {
-  font-family:
-    Inter,
-    -apple-system,
-    BlinkMacSystemFont,
-    "Segoe UI",
-    "PingFang SC",
-    "Hiragino Sans GB",
-    "Microsoft YaHei",
-    sans-serif;
-  color: #d7e0e5;
-  background: #0b1014;
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Space Grotesk", "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: "JetBrains Mono", "SFMono-Regular", ui-monospace, Menlo, Consolas, monospace;
+}
+
+/* ==========================================================================
+   Editorial Studio Design System — Charcoal #0B0B0C + Warm Ivory #F1EEE7
+   + Playhead Yellow #FCD228 / Archival Paper #ECE8DF (aligned with ACV)
+   ========================================================================== */
+
+:root,
+:root[data-theme="dark"] {
+  font-family: var(--font-sans);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   color-scheme: dark;
   font-size: 14px;
-  --bg: #0b1014;
-  --panel: #11181e;
-  --panel-raised: #151e25;
-  --line: #243038;
-  --line-soft: #1d2931;
-  --text: #e5edf1;
-  --muted: #83949f;
-  --green: #71d9b0;
-  --blue: #82b8ec;
-  --amber: #e5bc76;
-  --red: #e8a09b;
+
+  /* Charcoal Studio Canvas (Zero blue cast, zero neon fog) */
+  --bg: #0b0b0c;
+  --bg-subtle: #0e0e10;
+  --bg-elevated: #141417;
+  --panel: #121214;
+  --panel-solid: #121214;
+  --panel-raised: #18181b;
+  --panel-hover: #1e1e22;
+  --panel-inset: #0e0e10;
+  --nav-bg: rgba(11, 11, 12, 0.92);
+  --backdrop: rgba(6, 6, 7, 0.78);
+
+  /* Matte Architectural Hairlines (Warm Archival Ivory Tint) */
+  --glass-blur: none;
+  --glass-blur-heavy: blur(12px);
+  --glass-rim: inset 0 1px 0 rgba(241, 238, 231, 0.04);
+  --card-sheen: none;
+  --line: rgba(241, 238, 231, 0.11);
+  --line-soft: rgba(241, 238, 231, 0.065);
+  --line-strong: rgba(241, 238, 231, 0.24);
+  --field-line: rgba(241, 238, 231, 0.2);
+
+  /* Warm Archival Ink Hierarchy */
+  --text: #f1eee7;
+  --text-secondary: #cbc7be;
+  --muted: #98948b;
+  --muted-soft: #6f6c65;
+
+  /* Signature Playhead Yellow (Default Accent) */
+  --signal: #fcd228;
+  --signal-fg: #111111;
+  --accent: #fcd228;
+  --accent-hover: #ffe25c;
+  --accent-fg: #111111;
+  --accent-soft: rgba(252, 210, 40, 0.11);
+  --accent-border: rgba(252, 210, 40, 0.36);
+  --accent-glow: none;
+
+  /* Restrained Semantic Signals (Status Indicators Only) */
+  --green: #5ec28a;
+  --green-soft: rgba(94, 194, 138, 0.1);
+  --green-border: rgba(94, 194, 138, 0.26);
+  --blue: #8ca8c8;
+  --blue-soft: rgba(140, 168, 200, 0.11);
+  --blue-border: rgba(140, 168, 200, 0.28);
+  --amber: #fcd228;
+  --amber-soft: rgba(252, 210, 40, 0.11);
+  --amber-border: rgba(252, 210, 40, 0.32);
+  --red: #e56b6f;
+  --red-soft: rgba(229, 107, 111, 0.12);
+  --red-border: rgba(229, 107, 111, 0.32);
+  --purple: #b8a9d6;
+  --purple-soft: rgba(184, 169, 214, 0.11);
+  --purple-border: rgba(184, 169, 214, 0.28);
+  --rose: #e08283;
+  --rose-soft: rgba(224, 130, 131, 0.11);
+  --rose-border: rgba(224, 130, 131, 0.28);
+
+  /* Code & Syntax (Warm Charcoal Editor) */
+  --code-bg: #0e0e10;
+  --code-inline-bg: rgba(241, 238, 231, 0.08);
+  --code-inline-text: #f1eee7;
+  --hljs-keyword: #fcd228;
+  --hljs-string: #9cc9a2;
+  --hljs-number: #e8a87c;
+  --hljs-comment: #76726a;
+  --hljs-title: #f1eee7;
+
+  /* Precision Elevation & Tight Architectural Radii */
+  --shadow-sm: none;
+  --shadow-md: 0 12px 32px -14px rgba(0, 0, 0, 0.65);
+  --shadow-lg: 0 36px 84px -36px rgba(0, 0, 0, 0.9);
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+  --radius-pill: 999px;
+  --scrollbar: rgba(241, 238, 231, 0.18);
+  --bg-glow: none;
+  --bg-dots: none;
 }
-* {
-  box-sizing: border-box;
+
+/* Archival Warm Paper Light Mode (#ECE8DF — exact ACV paper band) */
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --bg: #ece8df;
+  --bg-subtle: #e4dfd4;
+  --bg-elevated: #f7f4ed;
+  --panel: #f5f2eb;
+  --panel-solid: #f5f2eb;
+  --panel-raised: #ebe6dc;
+  --panel-hover: #e1dbd0;
+  --panel-inset: #e8e3d8;
+  --nav-bg: rgba(236, 232, 223, 0.94);
+  --backdrop: rgba(20, 20, 20, 0.44);
+
+  --glass-blur: none;
+  --glass-blur-heavy: blur(10px);
+  --glass-rim: none;
+  --card-sheen: none;
+  --line: rgba(20, 20, 20, 0.13);
+  --line-soft: rgba(20, 20, 20, 0.075);
+  --line-strong: rgba(20, 20, 20, 0.3);
+  --field-line: rgba(20, 20, 20, 0.24);
+
+  --text: #141414;
+  --text-secondary: #3b3833;
+  --muted: #5a564f;
+  --muted-soft: #7a756c;
+
+  /* Crisp Ink Primary + Signature Playhead Signal */
+  --signal: #e5b800;
+  --signal-fg: #141414;
+  --accent: #141414;
+  --accent-hover: #2d2b28;
+  --accent-fg: #f5f2eb;
+  --accent-soft: rgba(20, 20, 20, 0.075);
+  --accent-border: rgba(20, 20, 20, 0.28);
+  --accent-glow: none;
+
+  --green: #1f7a4c;
+  --green-soft: rgba(31, 122, 76, 0.1);
+  --green-border: rgba(31, 122, 76, 0.28);
+  --blue: #2f5580;
+  --blue-soft: rgba(47, 85, 128, 0.1);
+  --blue-border: rgba(47, 85, 128, 0.28);
+  --amber: #9a6d00;
+  --amber-soft: rgba(229, 184, 0, 0.16);
+  --amber-border: rgba(154, 109, 0, 0.34);
+  --red: #b8333a;
+  --red-soft: rgba(184, 51, 58, 0.1);
+  --red-border: rgba(184, 51, 58, 0.28);
+  --purple: #5b4b8a;
+  --purple-soft: rgba(91, 75, 138, 0.1);
+  --purple-border: rgba(91, 75, 138, 0.26);
+  --rose: #a83c4b;
+  --rose-soft: rgba(168, 60, 75, 0.1);
+  --rose-border: rgba(168, 60, 75, 0.26);
+
+  --code-bg: #e7e2d7;
+  --code-inline-bg: rgba(20, 20, 20, 0.07);
+  --code-inline-text: #141414;
+  --hljs-keyword: #8a5600;
+  --hljs-string: #1f6b43;
+  --hljs-number: #9c3d1a;
+  --hljs-comment: #767168;
+  --hljs-title: #141414;
+
+  --shadow-sm: none;
+  --shadow-md: 0 10px 28px -14px rgba(20, 20, 20, 0.14);
+  --shadow-lg: 0 24px 60px -24px rgba(20, 20, 20, 0.22);
+  --scrollbar: rgba(20, 20, 20, 0.2);
+  --bg-glow: none;
+  --bg-dots: none;
 }
-body {
-  margin: 0;
-  min-width: 320px;
+
+/* 4 Refined Editorial Accent Presets */
+:root[data-accent="vermilion"][data-theme="dark"],
+:root[data-accent="vermilion"]:not([data-theme="light"]) {
+  --signal: #ff5630;
+  --signal-fg: #111111;
+  --accent: #ff5630;
+  --accent-hover: #ff7452;
+  --accent-fg: #111111;
+  --accent-soft: rgba(255, 86, 48, 0.13);
+  --accent-border: rgba(255, 86, 48, 0.38);
 }
-button,
-input,
-select,
-textarea {
-  font: inherit;
+:root[data-accent="vermilion"][data-theme="light"] {
+  --signal: #e03e1a;
+  --signal-fg: #f5f2eb;
+  --accent: #d63612;
+  --accent-hover: #b82c0d;
+  --accent-fg: #f5f2eb;
+  --accent-soft: rgba(214, 54, 18, 0.1);
+  --accent-border: rgba(214, 54, 18, 0.32);
 }
-button,
-a,
-input,
-select {
-  -webkit-tap-highlight-color: transparent;
+:root[data-accent="chalk"][data-theme="dark"],
+:root[data-accent="chalk"]:not([data-theme="light"]) {
+  --signal: #f1eee7;
+  --signal-fg: #0b0b0c;
+  --accent: #f1eee7;
+  --accent-hover: #ffffff;
+  --accent-fg: #0b0b0c;
+  --accent-soft: rgba(241, 238, 231, 0.1);
+  --accent-border: rgba(241, 238, 231, 0.3);
 }
-button {
-  cursor: pointer;
+:root[data-accent="chalk"][data-theme="light"] {
+  --signal: #141414;
+  --signal-fg: #f5f2eb;
+  --accent: #141414;
+  --accent-hover: #2d2b28;
+  --accent-fg: #f5f2eb;
+  --accent-soft: rgba(20, 20, 20, 0.08);
+  --accent-border: rgba(20, 20, 20, 0.3);
 }
-button:disabled {
-  cursor: wait;
-  opacity: 0.5;
+:root[data-accent="cobalt"][data-theme="dark"],
+:root[data-accent="cobalt"]:not([data-theme="light"]) {
+  --signal: #6da8f0;
+  --signal-fg: #0b0b0c;
+  --accent: #6da8f0;
+  --accent-hover: #8fc0fa;
+  --accent-fg: #0b0b0c;
+  --accent-soft: rgba(109, 168, 240, 0.13);
+  --accent-border: rgba(109, 168, 240, 0.36);
 }
-button {
-  color: inherit;
+:root[data-accent="cobalt"][data-theme="light"] {
+  --signal: #1d4ed8;
+  --signal-fg: #f5f2eb;
+  --accent: #1e40af;
+  --accent-hover: #1e3a8a;
+  --accent-fg: #f5f2eb;
+  --accent-soft: rgba(30, 64, 175, 0.1);
+  --accent-border: rgba(30, 64, 175, 0.3);
 }
-a {
-  color: inherit;
-  text-decoration: none;
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+  ::selection {
+    background: var(--signal);
+    color: var(--signal-fg);
+  }
+  body {
+    margin: 0;
+    min-width: 320px;
+    background: var(--bg);
+    color: var(--text);
+    overflow-x: hidden;
+  }
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+  button,
+  a,
+  input,
+  select {
+    -webkit-tap-highlight-color: transparent;
+  }
+  button {
+    cursor: pointer;
+    color: inherit;
+    transition:
+      background-color 0.14s ease,
+      color 0.14s ease,
+      border-color 0.14s ease,
+      opacity 0.14s ease;
+  }
+  button:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+  }
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+  button,
+  select,
+  input,
+  textarea {
+    outline: none;
+  }
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid var(--signal);
+    outline-offset: 2px;
+  }
+  button,
+  input,
+  select {
+    border-radius: var(--radius-sm);
+  }
+  svg {
+    display: block;
+    flex-shrink: 0;
+  }
+  h1,
+  h2,
+  h3,
+  p {
+    margin: 0;
+  }
+  h1,
+  h2,
+  h3 {
+    color: var(--text);
+  }
+  h2 {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  h3 {
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
 }
-button,
-select,
-input {
-  outline: none;
+
+/* Architectural Studio Primitives */
+.glass-surface {
+  background-color: var(--panel);
+  border: 1px solid var(--line);
 }
-a:focus-visible,
-button:focus-visible,
-input:focus-visible,
-select:focus-visible,
-[tabindex]:focus-visible {
-  outline: 2px solid var(--green);
-  outline-offset: 4px;
+.glass-card {
+  border-radius: var(--radius-lg);
+  background-color: var(--panel);
+  border: 1px solid var(--line);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
-button,
-input,
-select {
-  border-radius: 6px;
+.glass-card--interactive:hover {
+  border-color: var(--line-strong);
+  background-color: var(--panel-raised);
 }
-button {
-  transition:
-    background 0.15s,
-    color 0.15s,
-    border-color 0.15s;
-}
-svg {
-  display: block;
+
+/* Signature ACV Editorial Motifs: 6px Signal Square + Timeline Ruler Ticks + Blinking Block Cursor */
+.eyebrow-square {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  background: var(--signal);
   flex-shrink: 0;
 }
-h1,
-h2,
-h3,
-p {
-  margin: 0;
+.ruler-ticks {
+  height: 6px;
+  width: 100%;
+  background-image: repeating-linear-gradient(
+    to right,
+    var(--line-strong) 0,
+    var(--line-strong) 1px,
+    transparent 1px,
+    transparent 12px
+  );
+  opacity: 0.55;
 }
-h1,
-h2,
-h3 {
-  color: var(--text);
+.studio-cursor {
+  display: inline-block;
+  width: 0.34em;
+  height: 0.82em;
+  margin-left: 0.14em;
+  vertical-align: -0.06em;
+  background: var(--signal);
+  animation: studio-blink 1.15s steps(1, end) infinite;
 }
-h2 {
-  font-size: 16px;
-  font-weight: 600;
+@keyframes studio-blink {
+  0%, 54% { opacity: 1; }
+  55%, 100% { opacity: 0; }
 }
-h3 {
-  font-size: 14px;
-  font-weight: 600;
-}
+
 .mono,
 .metric-value,
 .traffic-values strong,
@@ -119,7 +390,7 @@ h3 {
   font-variant-numeric: tabular-nums;
 }
 .mono {
-  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font-family: var(--font-mono);
 }
 .muted {
   color: var(--muted);
@@ -128,7 +399,7 @@ h3 {
   color: var(--amber) !important;
 }
 .active-number {
-  color: var(--green) !important;
+  color: var(--signal) !important;
 }
 .sr-only {
   position: absolute;
@@ -145,11 +416,12 @@ h3 {
   position: fixed;
   left: 20px;
   top: -70px;
-  background: var(--green);
-  color: #09251c;
-  padding: 12px 18px;
+  background: var(--accent);
+  color: var(--accent-fg);
+  padding: 10px 16px;
+  font-weight: 600;
   z-index: 100;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
 }
 .skip-link:focus {
   top: 12px;
@@ -161,4 +433,19 @@ h3 {
   overflow: hidden;
   padding: 0;
   white-space: nowrap;
+}
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

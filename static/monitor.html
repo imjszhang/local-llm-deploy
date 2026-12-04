@@ -1,17 +1,35 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="dark" data-accent="gold">
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="color-scheme" content="dark">
+    <meta name="color-scheme" content="dark light">
     <link rel="icon" type="image/svg+xml" href="/monitor-assets/monitor-icon-DHaTF3UT.svg">
-    <meta name="theme-color" content="#101719">
-    <title>Local LLM · 模型控制台</title>
-    <script type="module" crossorigin src="/monitor-assets/monitor-B9ZPm3IW.js"></script>
-    <link rel="stylesheet" crossorigin href="/monitor-assets/monitor-wnfHQpkx.css">
+    <meta name="theme-color" content="#0b0b0c">
+    <title>Local LLM · Editorial Studio</title>
+    <script>
+      (() => {
+        try {
+          const root = document.documentElement
+          const mode = localStorage.getItem('local-llm-deploy.theme') === 'light' ? 'light' : 'dark'
+          const accent = localStorage.getItem('local-llm-deploy.studio-accent') || 'gold'
+          root.dataset.theme = mode
+          root.dataset.accent = ['gold', 'vermilion', 'chalk', 'cobalt'].includes(accent) ? accent : 'gold'
+          root.style.colorScheme = mode
+          const meta = document.querySelector('meta[name="theme-color"]')
+          if (meta) meta.setAttribute('content', mode === 'light' ? '#ece8df' : '#0b0b0c')
+        } catch {}
+      })()
+    </script>
+    <script type="module" crossorigin src="/monitor-assets/monitor-Bnfk-7ac.js"></script>
+    <link rel="modulepreload" crossorigin href="/monitor-assets/runtime-dom_esm-bundler-E0PsRcZ6.js">
+    <link rel="modulepreload" crossorigin href="/monitor-assets/context-CgOQAGmZ.js">
+    <link rel="modulepreload" crossorigin href="/monitor-assets/createLucideIcon-BLcnL5g9.js">
+    <link rel="modulepreload" crossorigin href="/monitor-assets/x-zbV48Kcp.js">
+    <link rel="stylesheet" crossorigin href="/monitor-assets/monitor-qKw4gMW3.css">
   </head>
   <body>
     <div id="app"></div>
-    <noscript>模型控制台需要启用 JavaScript。命令行管理请使用 ./manage.sh。</noscript>
+    <noscript>Local LLM 工作台需要启用 JavaScript。命令行管理请使用 ./manage.sh。</noscript>
   </body>
 </html>

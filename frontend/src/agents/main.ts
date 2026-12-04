@@ -4,10 +4,17 @@ import { createUI } from './ui'
 import type { Snapshot } from './types'
 
 const container = document.getElementById('agents-app')!
-container.style.cssText = 'position:fixed;inset:0;background:#0a0e12;overflow:hidden;'
+container.style.cssText = 'position:fixed;inset:0;background:#09090b;overflow:hidden;'
 
 const scene = new AgentsScene(container)
-const ui = createUI(container)
+const ui = createUI(container, {
+  onThemeChange(mode) {
+    scene.setTheme(mode)
+  },
+  onViewChange(preset) {
+    scene.setView(preset)
+  },
+})
 
 let selected: string | null = null
 scene.onSelectSession = (sessionId: string) => {

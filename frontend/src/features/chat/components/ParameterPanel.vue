@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { SliderRange, SliderRoot, SliderThumb, SliderTrack } from 'reka-ui'
 import type { Parameters, Session } from '../domain/types'
 import { capabilities } from '../domain/parameters'
 import type { ChatControls } from '../../monitor/api/types'
@@ -39,6 +40,10 @@ function parameter(key: NumericParameter, event: Event) {
   if (value === '') delete session.value.parameters[key]
   else session.value.parameters[key] = Number(value)
 }
+function sliderUpdate(key: 'temperature' | 'top_p', values: number[] | undefined) {
+  const v = values?.[0]
+  if (typeof v === 'number' && Number.isFinite(v)) session.value.parameters[key] = Number(v.toFixed(2))
+}
 </script>
 <template>
       <aside class="chat-settings" aria-label="测试设置">
@@ -69,7 +74,23 @@ function parameter(key: NumericParameter, event: Event) {
           </template>
         </section>
         <div v-else class="chat-thinking-unavailable"><p>此模型尚未声明支持思考设置。</p><button v-if="hasThinkingOverrides" class="button button--quiet" @click="resetThinking">重置思考设置</button></div>
-        <label v-for="field in [{ key: 'temperature', title: 'Temperature', min: 0, max: 2, step: 0.1 }, { key: 'top_p', title: 'Top P', min: 0.01, max: 1, step: 0.05 }, { key: 'max_tokens', title: '最大输出 token', min: 1, max: 131072, step: 1 }] as const" :key="field.key">{{ field.title }}<input type="number" :value="session.parameters[field.key] ?? ''" :min="field.min" :max="field.max" :step="field.step" placeholder="后端默认" @input="parameter(field.key, $event)" /></label>
+        <div v-for="field in [{ key: 'temperature', title: 'Temperature', min: 0, max: 2, step: 0.1, slider: true, fallback: 0.7 }, { key: 'top_p', title: 'Top P', min: 0.01, max: 1, step: 0.05, slider: true, fallback: 0.9 }, { key: 'max_tokens', title: '最大输出 token', min: 1, max: 131072, step: 1, slider: false, fallback: 4096 }] as const" :key="field.key" class="chat-param-field">
+          <label>{{ field.title }}<input type="number" :value="session.parameters[field.key] ?? ''" :min="field.min" :max="field.max" :step="field.step" placeholder="后端默认" @input="parameter(field.key, $event)" /></label>
+          <SliderRoot
+            v-if="field.slider"
+            :model-value="[typeof session.parameters[field.key] === 'number' ? session.parameters[field.key]! : field.fallback]"
+            :min="field.min"
+            :max="field.max"
+            :step="field.step"
+            class="reka-slider"
+            @update:model-value="vals => sliderUpdate(field.key, vals)"
+          >
+            <SliderTrack class="reka-slider-track">
+              <SliderRange class="reka-slider-range" />
+            </SliderTrack>
+            <SliderThumb class="reka-slider-thumb" :aria-label="`${field.title} 滑块`" />
+          </SliderRoot>
+        </div>
         <details v-if="capabilities(backend ?? '').seed"><summary>高级参数</summary><label>Seed<input type="number" min="0" step="1" :value="session.parameters.seed ?? ''" placeholder="不设置" @input="parameter('seed', $event)" /></label><p>仅在后端支持时设置；相同 seed 不保证跨后端结果一致。</p></details>
         <button class="button button--quiet" @click="session.parameters = {}">恢复后端默认参数</button>
         <p>不会自动截断历史。上下文超限时，请减少历史或新建会话。</p>

@@ -1,15 +1,28 @@
 <script setup lang="ts">
-import { defineAsyncComponent, onBeforeUnmount, onMounted, provide, ref } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import MonitorWorkspace from './features/monitor/MonitorWorkspace.vue'
 import { useMonitor } from './features/monitor/composables/useMonitor'
 import { consoleContext } from './app/context'
+import { inferDefaultWorkspace, type WorkspaceId } from './app/router'
 import { isLocalConsole, requestLocalSession } from './shared/auth/localSession'
 import { readStoredKey, writeStoredKey } from './shared/auth/storedKey'
+import { useTheme } from './shared/theme/useTheme'
+import SpatialSidebar from './shared/components/SpatialSidebar.vue'
+import CommandPalette from './shared/components/CommandPalette.vue'
+
+const BentoHomeWorkspace = defineAsyncComponent(() => import('./features/home/BentoHomeWorkspace.vue'))
 const ChatWorkspace = defineAsyncComponent(() => import('./features/chat/ChatWorkspace.vue'))
 const McpWorkspace = defineAsyncComponent(() => import('./features/mcp/McpWorkspace.vue'))
+const GuideWorkspace = defineAsyncComponent(() => import('./features/guide/GuideWorkspace.vue'))
+const AgentsWorkspace = defineAsyncComponent(() => import('./features/agents/AgentsWorkspace.vue'))
+
+const { theme, accent, sidebarCollapsed, toggleTheme, setAccent, toggleSidebar } = useTheme()
+const paletteOpen = ref(false)
 const credential = ref(''), credentialGeneration = ref(0)
 const credentialSource = ref<'none' | 'local' | 'manual'>('none'), localConnecting = ref(false)
 let applyingLocal = false, disposed = false, localRequest: AbortController | null = null
+
 const monitor = useMonitor({
   onCredentialChange(token) {
     credential.value = token
@@ -19,6 +32,7 @@ const monitor = useMonitor({
   },
   onUnauthorized: recoverLocalSession,
 })
+
 async function recoverLocalSession() {
   if (!isLocalConsole(location.hostname) || disposed) return false
   const hadManual = credentialSource.value === 'manual'
@@ -35,6 +49,7 @@ async function recoverLocalSession() {
   if (recovered && hadManual) writeStoredKey('')
   return recovered
 }
+
 async function connectLocal() {
   if (localConnecting.value) return
   const generation = credentialGeneration.value, controller = new AbortController()
@@ -48,44 +63,145 @@ async function connectLocal() {
     }
   } finally { clearTimeout(timeout); localRequest = null; localConnecting.value = false }
 }
+
 provide(consoleContext, { monitor, credential, credentialGeneration, credentialSource, localConnecting, connectLocal })
-function currentWorkspace() {
-  if (location.hash.startsWith('#/chat')) return 'chat'
-  if (location.hash.startsWith('#/mcp') || (!location.hash && location.pathname.startsWith('/mcp-hub'))) return 'mcp'
-  return 'monitor'
+
+const route = useRoute()
+const router = useRouter()
+
+function parseHashWorkspace(): WorkspaceId {
+  const hash = location.hash
+  if (hash.startsWith('#/home')) return 'home'
+  if (hash.startsWith('#/chat')) return 'chat'
+  if (hash.startsWith('#/mcp')) return 'mcp'
+  if (hash.startsWith('#/guide')) return 'guide'
+  if (hash.startsWith('#/agents')) return 'agents'
+  if (hash.startsWith('#/monitor')) return 'monitor'
+  return inferDefaultWorkspace()
 }
-const workspace = ref(currentWorkspace())
-const chat = ref(workspace.value === 'chat')
-const visitedChat = ref(chat.value)
-function navigate() { workspace.value = currentWorkspace(); chat.value = workspace.value === 'chat'; visitedChat.value ||= chat.value }
+
+const fallbackWorkspace = ref<WorkspaceId>(parseHashWorkspace())
+const workspace = computed<WorkspaceId>(() => {
+  const name = route?.name
+  if (typeof name === 'string' && ['home', 'monitor', 'chat', 'mcp', 'guide', 'agents'].includes(name)) {
+    return name as WorkspaceId
+  }
+  return fallbackWorkspace.value
+})
+const visitedChat = ref(workspace.value === 'chat')
+watch(workspace, (next) => {
+  if (next === 'chat') visitedChat.value = true
+}, { immediate: true })
+
+function navigateTo(hash: string) {
+  const clean = hash.replace(/^#/, '') || '/home'
+  if (router) void router.push(clean)
+  else location.hash = hash
+}
+
+function inspectModel(key: string) {
+  navigateTo('#/monitor')
+  void monitor.selectModel(key)
+}
+
+function onHashChange() {
+  fallbackWorkspace.value = parseHashWorkspace()
+}
+
+function onGlobalKeydown(event: KeyboardEvent) {
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+    event.preventDefault()
+    paletteOpen.value = !paletteOpen.value
+  }
+}
+
 onMounted(async () => {
-  window.addEventListener('hashchange', navigate)
+  window.addEventListener('hashchange', onHashChange)
+  window.addEventListener('keydown', onGlobalKeydown)
   const stored = readStoredKey()
   if (stored) monitor.applyKey(stored)
   else await connectLocal()
   if (!disposed) monitor.start()
 })
-onBeforeUnmount(() => { disposed = true; localRequest?.abort(); window.removeEventListener('hashchange', navigate); monitor.stop() })
+
+onBeforeUnmount(() => {
+  disposed = true
+  localRequest?.abort()
+  window.removeEventListener('hashchange', onHashChange)
+  window.removeEventListener('keydown', onGlobalKeydown)
+  monitor.stop()
+})
 </script>
+
 <template>
-  <nav class="workspace-nav" :class="{ 'workspace-nav--chat': chat || workspace === 'mcp' }" aria-label="工作区">
-    <a href="/">应用首页</a>
-    <a href="#/monitor" :aria-current="workspace === 'monitor' ? 'page' : undefined">运行监控</a>
-    <a href="#/chat" :aria-current="chat ? 'page' : undefined">模型对话</a>
-    <a href="#/mcp" :aria-current="workspace === 'mcp' ? 'page' : undefined">MCP Hub</a>
-    <span>LOCAL LLM · 本地工作台</span>
-  </nav>
-  <div v-show="workspace === 'monitor'"><MonitorWorkspace /></div>
-  <ChatWorkspace v-if="visitedChat" v-show="chat" />
-  <McpWorkspace v-if="workspace === 'mcp'" />
+  <!-- Editorial Studio Unified OS Layout -->
+  <div
+    class="spatial-os-root"
+    :class="{ 'is-sidebar-collapsed': sidebarCollapsed }"
+    :style="{ '--sidebar-w': sidebarCollapsed ? '60px' : '228px' }"
+  >
+    <SpatialSidebar
+      :active="workspace"
+      :theme="theme"
+      :accent="accent"
+      :collapsed="sidebarCollapsed"
+      :snapshot="monitor.snapshot.value"
+      :public-overview="monitor.publicOverview.value"
+      :apps="monitor.snapshot.value?.apps || []"
+      @toggle-theme="toggleTheme"
+      @set-accent="setAccent"
+      @toggle-collapse="toggleSidebar"
+      @open-palette="paletteOpen = true"
+    />
+
+    <div class="spatial-stage">
+      <BentoHomeWorkspace v-if="workspace === 'home'" @navigate="navigateTo" @inspect-model="inspectModel" />
+      <div v-show="workspace === 'monitor'" class="spatial-view"><MonitorWorkspace /></div>
+      <ChatWorkspace v-if="visitedChat" v-show="workspace === 'chat'" />
+      <McpWorkspace v-if="workspace === 'mcp'" />
+      <GuideWorkspace v-if="workspace === 'guide'" @navigate="navigateTo" />
+      <AgentsWorkspace v-if="workspace === 'agents'" :theme="theme" />
+    </div>
+  </div>
+
+  <CommandPalette
+    :open="paletteOpen"
+    :theme="theme"
+    :accent="accent"
+    :models="monitor.snapshot.value?.models || []"
+    :apps="monitor.snapshot.value?.apps || []"
+    @close="paletteOpen = false"
+    @toggle-theme="toggleTheme"
+    @set-accent="setAccent"
+    @navigate="navigateTo"
+    @inspect-model="inspectModel"
+    @refresh="monitor.refresh()"
+  />
 </template>
+
 <style>
-.workspace-nav{display:flex;align-items:center;gap:8px;padding:10px 24px;border-bottom:1px solid #29343d;background:#10171c;color:#a9bac5}
-.workspace-nav a{padding:8px 16px;border-radius:7px;color:inherit;text-decoration:none;font-size:14px}
-.workspace-nav a[aria-current=page]{background:#253847;color:#e2efff}
-.workspace-nav span{margin-left:auto;font-size:11px;letter-spacing:.12em}
-.workspace-nav--chat{background:#f7f8fc;border-color:#e4e7ef;color:#626b80}
-.workspace-nav--chat a[aria-current=page]{background:#eaeafd;color:#4338ca;font-weight:600}
-.workspace-nav--chat a:focus-visible{outline:2px solid #6366f1;outline-offset:2px}
-@media(max-width:600px){.workspace-nav{padding:8px;gap:4px;overflow-x:auto}.workspace-nav a{padding:8px 10px;white-space:nowrap;font-size:13px}.workspace-nav span{display:none}}
+.spatial-os-root {
+  position: relative;
+  min-height: 100dvh;
+  padding-left: var(--sidebar-w, 228px);
+  padding-right: 0;
+  background: var(--bg);
+  transition: padding-left 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.spatial-stage {
+  min-height: 100dvh;
+  min-width: 0;
+}
+.spatial-view {
+  min-width: 0;
+}
+@media (max-width: 900px) {
+  .spatial-os-root {
+    padding-left: 0;
+    padding-right: 0;
+  }
+  .spatial-stage {
+    min-height: calc(100dvh - 52px);
+  }
+}
 </style>

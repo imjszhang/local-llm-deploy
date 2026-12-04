@@ -4,7 +4,9 @@ import { consoleContext } from "../../app/context";
 import { useMonitor } from "./composables/useMonitor";
 import type { LaneKey } from "./api/types";
 import AccessDialog from "../../shared/components/AccessDialog.vue";
+import CircularGauge from "../../shared/components/CircularGauge.vue";
 import Sparkline from "./components/Sparkline.vue";
+import { Cpu, HardDrive } from "lucide-vue-next";
 import StatusBadge from "../../shared/components/StatusBadge.vue";
 import ModelTable from "./components/ModelTable.vue";
 import AppTable from "./components/AppTable.vue";
@@ -56,6 +58,11 @@ const lanes = computed(() =>
 );
 const cpu = computed(() => cpuUsage(system.value));
 const memory = computed(() => system.value?.memory);
+const memoryPct = computed(() => {
+  const m = memory.value;
+  if (!m || !isReading(m.used_gb) || !isReading(m.total_gb) || m.total_gb <= 0) return null;
+  return (m.used_gb / m.total_gb) * 100;
+});
 const online = computed(() =>
   snapshot.value
     ? models.value.filter((model) => model.availability.state === "healthy")
@@ -154,20 +161,9 @@ onBeforeUnmount(() => {
 <template>
   <a class="skip-link" href="#main-content">跳转到主要内容</a>
   <div class="console-shell">
-    <header class="topbar">
-      <a
-        class="brand"
-        href="#/monitor"
-        aria-label="Local LLM 模型控制台首页"
-        ><span class="brand-mark" aria-hidden="true"><i /><i /><i /><i /></span
-        ><span class="brand-name"
-          >LOCAL<span class="brand-divider">/</span>LLM<span
-            class="brand-subtitle"
-            >模型控制台</span
-          ></span
-        ></a
-      >
-      <nav class="topbar-actions" aria-label="控制台导航">
+    <header class="topbar" aria-label="控制台快捷操作">
+      <div class="topbar-links">
+        <span class="topbar-context-label">快捷入口</span>
         <a
           v-for="app in apps"
           :key="app.key"
@@ -182,7 +178,10 @@ onBeforeUnmount(() => {
           target="_blank"
           rel="noopener noreferrer"
           >{{ service.alias }} <span aria-hidden="true">↗</span></a
-        ><span class="nav-divider" /><button
+        >
+      </div>
+      <nav class="topbar-actions" aria-label="控制台导航">
+        <button
           class="button button--quiet access-button"
           @click="openAccess"
         >
@@ -313,9 +312,14 @@ onBeforeUnmount(() => {
               >已过期</StatusBadge
             ><span v-else class="metric-kicker">CPU</span>
           </div>
-          <div class="metric-value">
-            {{ number(cpu, 1) }}<span v-if="isReading(cpu)">%</span
-            ><span v-else class="unavailable-label">未提供</span>
+          <div class="metric-hero-row">
+            <div class="metric-value">
+              {{ number(cpu, 1) }}<span v-if="isReading(cpu)">%</span
+              ><span v-else class="unavailable-label">未提供</span>
+            </div>
+            <CircularGauge :value="isReading(cpu) ? cpu : null" :max="100" :size="54" :stroke="5.5" tone="accent" :show-value="false">
+              <Cpu :size="16" :stroke-width="1.65" />
+            </CircularGauge>
           </div>
           <Sparkline
             :values="history.map((sample) => sample.cpu)"
@@ -338,14 +342,19 @@ onBeforeUnmount(() => {
               >已过期</StatusBadge
             ><span v-else class="metric-kicker">MEMORY</span>
           </div>
-          <div class="metric-value">
-            {{ number(memory?.used_gb, 1)
-            }}<span v-if="isReading(memory?.used_gb)"
-              >GB
-              <span class="metric-total"
-                >/ {{ number(memory?.total_gb, 1) }}</span
-              ></span
-            ><span v-else class="unavailable-label">未提供</span>
+          <div class="metric-hero-row">
+            <div class="metric-value">
+              {{ number(memory?.used_gb, 1)
+              }}<span v-if="isReading(memory?.used_gb)"
+                >GB
+                <span class="metric-total"
+                  >/ {{ number(memory?.total_gb, 1) }}</span
+                ></span
+              ><span v-else class="unavailable-label">未提供</span>
+            </div>
+            <CircularGauge :value="memoryPct" :max="100" :size="54" :stroke="5.5" tone="blue" :show-value="false">
+              <HardDrive :size="16" :stroke-width="1.65" />
+            </CircularGauge>
           </div>
           <Sparkline
             :values="history.map((sample) => sample.memory)"

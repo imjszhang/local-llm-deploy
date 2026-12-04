@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, useId } from "vue";
 import { isReading } from "../../../shared/components/format";
 const props = withDefaults(
   defineProps<{
@@ -12,6 +12,7 @@ const props = withDefaults(
   }>(),
   { color: "green" },
 );
+const gradientId = `spark-grad-${useId()}`;
 const points = computed(() => {
   const top =
     props.max || Math.max(...props.values.filter(isReading), 1) * 1.15;
@@ -32,6 +33,11 @@ const segments = computed(() => {
   });
   return chunks.filter((chunk) => chunk.length);
 });
+function areaPoints(segment: string[]) {
+  const firstX = segment[0]!.split(",")[0];
+  const lastX = segment[segment.length - 1]!.split(",")[0];
+  return `${firstX},44 ${segment.join(" ")} ${lastX},44`;
+}
 </script>
 
 <template>
@@ -43,8 +49,20 @@ const segments = computed(() => {
     role="img"
     :aria-label="label"
   >
+    <defs>
+      <linearGradient :id="gradientId" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="currentColor" stop-opacity="0.15" />
+        <stop offset="100%" stop-color="currentColor" stop-opacity="0" />
+      </linearGradient>
+    </defs>
     <path class="sparkline-grid" d="M0 44H280 M0 26H280 M0 8H280" />
     <template v-for="(segment, index) in segments" :key="index">
+      <polygon
+        v-if="segment.length > 1"
+        :points="areaPoints(segment)"
+        :fill="`url(#${gradientId})`"
+        class="sparkline-area"
+      />
       <polyline
         v-if="segment.length > 1"
         :points="segment.join(' ')"
@@ -55,7 +73,7 @@ const segments = computed(() => {
         v-else
         :cx="segment[0]?.split(',')[0]"
         :cy="segment[0]?.split(',')[1]"
-        r="2"
+        r="2.4"
         class="sparkline-dot"
       />
     </template>

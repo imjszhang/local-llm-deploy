@@ -747,7 +747,7 @@ class ProxyHandler(SimpleHTTPRequestHandler):
             if not path.startswith(('/api/', '/v1/')):
                 if path in ('/', '/index.html') and self.command in ('GET', 'HEAD'):
                     ctx.refresh()
-                    self._send_document(render_home(ctx.apps, ctx.proxies))
+                    self._send_document(render_home(ctx.apps, ctx.proxies, static_dir=ctx.paths.static))
                     return
                 if path in ('/monitor.html', '/agents.html'):
                     ctx.refresh()

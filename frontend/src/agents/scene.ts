@@ -48,6 +48,15 @@ export class AgentsScene {
   private raycaster = new THREE.Raycaster()
   private pointer = new THREE.Vector2()
   private container: HTMLElement
+  private rafId: number | null = null
+  private disposed = false
+  private groundMat: THREE.MeshStandardMaterial | null = null
+  private floorMat: THREE.MeshStandardMaterial | null = null
+  private wallMat: THREE.MeshStandardMaterial | null = null
+  private panelMat: THREE.MeshStandardMaterial | null = null
+  private glassMat: THREE.MeshStandardMaterial | null = null
+  private edgeMat: THREE.LineBasicMaterial | null = null
+  private ambientLight: THREE.AmbientLight | null = null
 
   // session map: sessionId → CharacterGroup
   private characters = new Map<string, CharacterGroup>()
@@ -61,10 +70,13 @@ export class AgentsScene {
   constructor(container: HTMLElement) {
     this.container = container
 
+    const width = Math.max(container.clientWidth, 1)
+    const height = Math.max(container.clientHeight, 1)
+
     // Renderer
     this.renderer = new THREE.WebGLRenderer({ antialias: true })
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
-    this.renderer.setSize(container.clientWidth, container.clientHeight)
+    this.renderer.setSize(width, height)
     this.renderer.shadowMap.enabled = true
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping
@@ -73,17 +85,17 @@ export class AgentsScene {
 
     // Scene
     this.scene = new THREE.Scene()
-    this.scene.background = new THREE.Color(0x0a0e12)
-    this.scene.fog = new THREE.Fog(0x0a0e12, 30, 80)
+    this.scene.background = new THREE.Color(0x0b0b0c)
+    this.scene.fog = new THREE.Fog(0x0b0b0c, 30, 80)
 
     // Camera
-    this.camera = new THREE.PerspectiveCamera(50, container.clientWidth / container.clientHeight, 0.1, 200)
+    this.camera = new THREE.PerspectiveCamera(50, width / height, 0.1, 200)
     this.camera.position.set(0, 18, 28)
     this.camera.lookAt(0, 6, 0)
 
     // Lights
-    const ambient = new THREE.AmbientLight(0xffffff, 0.5)
-    this.scene.add(ambient)
+    this.ambientLight = new THREE.AmbientLight(0xffffff, 0.55)
+    this.scene.add(this.ambientLight)
 
     const sun = new THREE.DirectionalLight(0xfff4e0, 1.5)
     sun.position.set(10, 20, 10)
@@ -98,20 +110,16 @@ export class AgentsScene {
     sun.shadow.bias = -0.0005
     this.scene.add(sun)
 
-    // Accent lights for each floor
+    // Subtle warm studio floor accent lights (1 per floor keeps WebGL shader lights well within mobile/Safari limits)
     for (let i = 0; i < 4; i++) {
       const y = i * 5
-      const accentLight = new THREE.PointLight(0x4a9eff, 0.4, 15)
-      accentLight.position.set(-7, y + 3.5, -5)
+      const accentLight = new THREE.PointLight(0xf5e8c8, 1.05, 22)
+      accentLight.position.set(0, y + 3.6, -2)
       this.scene.add(accentLight)
-
-      const accentLight2 = new THREE.PointLight(0x5f7adb, 0.3, 12)
-      accentLight2.position.set(7, y + 3.5, -5)
-      this.scene.add(accentLight2)
     }
 
-    // Rim light from behind
-    const rimLight = new THREE.DirectionalLight(0x6ea8ff, 0.6)
+    // Warm rim light from behind
+    const rimLight = new THREE.DirectionalLight(0xe8dec8, 0.55)
     rimLight.position.set(-8, 12, -10)
     this.scene.add(rimLight)
 
@@ -134,57 +142,103 @@ export class AgentsScene {
     this.renderer.domElement.addEventListener('click', this.onClick)
   }
 
+  public setTheme(mode: 'dark' | 'light') {
+    const light = mode === 'light'
+    const bg = light ? 0xece8df : 0x0b0b0c
+    this.scene.background = new THREE.Color(bg)
+    this.scene.fog = new THREE.Fog(bg, 32, 85)
+    if (this.groundMat) this.groundMat.color.setHex(light ? 0xe2ddd2 : 0x0e0e10)
+    if (this.floorMat) this.floorMat.color.setHex(light ? 0xebe6dc : 0x161618)
+    if (this.wallMat) this.wallMat.color.setHex(light ? 0xf5f2eb : 0x1d1d20)
+    if (this.panelMat) this.panelMat.color.setHex(light ? 0xe7e2d7 : 0x242428)
+    if (this.glassMat) {
+      this.glassMat.color.setHex(light ? 0xb5afa2 : 0x3b3830)
+      this.glassMat.opacity = light ? 0.14 : 0.1
+    }
+    if (this.edgeMat) {
+      this.edgeMat.color.setHex(light ? 0x45423c : 0xd4b23c)
+      this.edgeMat.opacity = light ? 0.34 : 0.56
+    }
+    if (this.ambientLight) this.ambientLight.intensity = light ? 1.25 : 0.95
+    this.renderer.toneMappingExposure = 1.06
+    this.renderer.render(this.scene, this.camera)
+  }
+
+  public setView(preset: 'default' | 'top' | 'front') {
+    if (preset === 'top') {
+      this.camera.position.set(0, 38, 12)
+      this.controls.target.set(0, 7, 0)
+    } else if (preset === 'front') {
+      this.camera.position.set(0, 9.5, 30)
+      this.controls.target.set(0, 8, 0)
+    } else {
+      this.camera.position.set(0, 18, 28)
+      this.controls.target.set(0, 6, 0)
+    }
+    this.controls.update()
+    this.renderer.render(this.scene, this.camera)
+  }
+
   // ── Building ─────────────────────────────────────────────────────────────
 
   private buildBuilding() {
-    const floorMat = new THREE.MeshStandardMaterial({
-      color: 0x1a2026,
-      roughness: 0.8,
+    this.floorMat = new THREE.MeshStandardMaterial({
+      color: 0x16191f,
+      roughness: 0.82,
       metalness: 0.05,
     })
-    const wallMat = new THREE.MeshStandardMaterial({
-      color: 0x1e2630,
-      roughness: 0.75,
+    this.wallMat = new THREE.MeshStandardMaterial({
+      color: 0x1b2029,
+      roughness: 0.78,
+      metalness: 0.06,
+    })
+    this.panelMat = new THREE.MeshStandardMaterial({
+      color: 0x222834,
+      roughness: 0.72,
       metalness: 0.08,
     })
-    const glassMat = new THREE.MeshPhysicalMaterial({
+    this.glassMat = new THREE.MeshStandardMaterial({
       color: 0x1e3a5f,
       transparent: true,
-      opacity: 0.12,
-      roughness: 0.1,
-      metalness: 0.1,
-      transmission: 0.9,
-      thickness: 0.5,
+      opacity: 0.14,
+      roughness: 0.15,
+      metalness: 0.15,
     })
+    this.edgeMat = new THREE.LineBasicMaterial({
+      color: 0x2f5a4f,
+      transparent: true,
+      opacity: 0.48,
+    })
+    const slabGeo = new THREE.BoxGeometry(16, 0.3, 12)
+    const slabEdgesGeo = new THREE.EdgesGeometry(slabGeo)
 
     for (const floor of FLOORS) {
       const fy = floor.y
 
-      // Slab
-      const slab = new THREE.Mesh(new THREE.BoxGeometry(16, 0.3, 12), floorMat)
+      // Slab + subtle architectural wireframe outline
+      const slab = new THREE.Mesh(slabGeo, this.floorMat)
       slab.position.set(0, fy, 0)
       slab.receiveShadow = true
       this.scene.add(slab)
 
+      const edges = new THREE.LineSegments(slabEdgesGeo, this.edgeMat)
+      edges.position.copy(slab.position)
+      this.scene.add(edges)
+
       // Ceiling
-      const ceiling = new THREE.Mesh(new THREE.BoxGeometry(16, 0.15, 12), floorMat.clone())
+      const ceiling = new THREE.Mesh(new THREE.BoxGeometry(16, 0.15, 12), this.floorMat)
       ceiling.position.set(0, fy + 4.5, 0)
       this.scene.add(ceiling)
 
       // Back wall
-      const back = new THREE.Mesh(new THREE.BoxGeometry(16, 4.5, 0.2), wallMat)
+      const back = new THREE.Mesh(new THREE.BoxGeometry(16, 4.5, 0.2), this.wallMat)
       back.position.set(0, fy + 2.4, -6)
       back.receiveShadow = true
       this.scene.add(back)
 
       // Wall panels for visual interest
       for (let i = -3; i <= 3; i++) {
-        const panelMat = new THREE.MeshStandardMaterial({
-          color: 0x242d38,
-          roughness: 0.7,
-          metalness: 0.1,
-        })
-        const panel = new THREE.Mesh(new THREE.BoxGeometry(1.8, 3.5, 0.08), panelMat)
+        const panel = new THREE.Mesh(new THREE.BoxGeometry(1.8, 3.5, 0.08), this.panelMat)
         panel.position.set(i * 2.2, fy + 2.4, -5.9)
         panel.receiveShadow = true
         this.scene.add(panel)
@@ -192,7 +246,7 @@ export class AgentsScene {
 
       // Side walls
       for (const sx of [-8, 8]) {
-        const side = new THREE.Mesh(new THREE.BoxGeometry(0.2, 4.5, 12), wallMat.clone())
+        const side = new THREE.Mesh(new THREE.BoxGeometry(0.2, 4.5, 12), this.wallMat)
         side.position.set(sx, fy + 2.4, 0)
         side.receiveShadow = true
         this.scene.add(side)
@@ -200,7 +254,7 @@ export class AgentsScene {
 
       // Glass front panels
       for (let i = -2; i <= 2; i++) {
-        const glass = new THREE.Mesh(new THREE.BoxGeometry(2.5, 3.5, 0.05), glassMat)
+        const glass = new THREE.Mesh(new THREE.BoxGeometry(2.5, 3.5, 0.05), this.glassMat)
         glass.position.set(i * 3, fy + 2.2, 6)
         this.scene.add(glass)
       }
@@ -209,14 +263,15 @@ export class AgentsScene {
       this.addFloorLabel(floor.label, 0, fy + 0.25, -5.6)
     }
 
-    // Ground plane with gradient
+    // Ground plane
+    this.groundMat = new THREE.MeshStandardMaterial({
+      color: 0x0c0c0f,
+      roughness: 0.95,
+      metalness: 0.02,
+    })
     const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(60, 60),
-      new THREE.MeshStandardMaterial({
-        color: 0x0d1318,
-        roughness: 0.95,
-        metalness: 0.02,
-      })
+      new THREE.PlaneGeometry(80, 80),
+      this.groundMat
     )
     ground.rotation.x = -Math.PI / 2
     ground.position.y = -0.16
@@ -535,11 +590,6 @@ export class AgentsScene {
           ((obj as THREE.Mesh).material as THREE.MeshLambertMaterial).opacity = 0.45
         }
       })
-    } else {
-      const light = new THREE.PointLight(color, 0.8, 3)
-      light.position.set(ox, fy + 3.2, oz)
-      this.scene.add(light)
-      char.userData.pointLight = light
     }
 
     // register meshes for raycasting
@@ -581,23 +631,25 @@ export class AgentsScene {
     if (archived && char.userData.pointLight) {
       this.scene.remove(char.userData.pointLight)
       char.userData.pointLight = undefined
-    } else if (!archived && !char.userData.pointLight) {
-      const light = new THREE.PointLight(color, 0.8, 3)
-      light.position.set(char.position.x, char.position.y + 2.9, char.position.z - 0.55)
-      this.scene.add(light)
-      char.userData.pointLight = light
     }
   }
 
   // ── Public API ────────────────────────────────────────────────────────────
 
   applySnapshot(snapshot: Snapshot) {
-    const next = new Map<string, Session & { agentType: string }>()
+    const activeEntries: Array<Session & { agentType: string }> = []
+    const archivedEntries: Array<Session & { agentType: string }> = []
     for (const agentState of snapshot.agents) {
       for (const session of agentState.sessions) {
-        next.set(session.session, { ...session, agentType: agentState.agent })
+        const entry = { ...session, agentType: agentState.agent }
+        if (session.state === 'idle') archivedEntries.push(entry)
+        else activeEntries.push(entry)
       }
     }
+    archivedEntries.sort((a, b) => (Date.parse(String(b.ts || '')) || 0) - (Date.parse(String(a.ts || '')) || 0))
+    const next = new Map<string, Session & { agentType: string }>()
+    for (const entry of activeEntries) next.set(entry.session, entry)
+    for (const entry of archivedEntries.slice(0, DESK_OFFSETS.length)) next.set(entry.session, entry)
     for (const sessionId of this.characters.keys()) {
       if (!next.has(sessionId)) this.removeCharacter(sessionId)
     }
@@ -721,12 +773,18 @@ export class AgentsScene {
 
   // ── Resize / click ────────────────────────────────────────────────────────
 
-  private onResize = () => {
+  public resize() {
+    if (this.disposed) return
     const w = this.container.clientWidth
     const h = this.container.clientHeight
+    if (w <= 0 || h <= 0) return
     this.camera.aspect = w / h
     this.camera.updateProjectionMatrix()
     this.renderer.setSize(w, h)
+  }
+
+  private onResize = () => {
+    this.resize()
   }
 
   private onClick = (e: MouseEvent) => {
@@ -753,7 +811,8 @@ export class AgentsScene {
 
   start() {
     const loop = () => {
-      requestAnimationFrame(loop)
+      if (this.disposed) return
+      this.rafId = requestAnimationFrame(loop)
       const dt = this.clock.getDelta()
       const elapsed = this.clock.getElapsedTime()
 
@@ -765,5 +824,33 @@ export class AgentsScene {
       this.renderer.render(this.scene, this.camera)
     }
     loop()
+  }
+
+  dispose() {
+    if (this.disposed) return
+    this.disposed = true
+    if (this.rafId !== null) {
+      cancelAnimationFrame(this.rafId)
+      this.rafId = null
+    }
+    window.removeEventListener('resize', this.onResize)
+    this.renderer.domElement.removeEventListener('click', this.onClick)
+    this.controls.dispose()
+    this.scene.traverse((obj) => {
+      const mesh = obj as THREE.Mesh
+      if (mesh.geometry) mesh.geometry.dispose()
+      if (mesh.material) {
+        const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
+        for (const mat of mats) {
+          if ('map' in mat && mat.map) (mat.map as THREE.Texture).dispose()
+          mat.dispose()
+        }
+      }
+    })
+    this.renderer.dispose()
+    this.renderer.domElement.remove()
+    this.characters.clear()
+    this.meshToSession.clear()
+    this.sessionData.clear()
   }
 }

@@ -140,7 +140,7 @@
 }
 @media (max-width: 900px) {
   .topbar {
-    height: 68px;
+    min-height: 44px;
   }
   .page-heading h1 {
     font-size: 23px;
@@ -329,8 +329,11 @@
 }
 @media (max-width: 600px) {
   .topbar {
-    height: 63px;
-    padding: 0 18px;
+    min-height: 44px;
+    padding: 6px 14px;
+  }
+  .topbar-context-label {
+    display: none;
   }
   .brand {
     gap: 8px;
@@ -384,7 +387,8 @@
     gap: 7px;
   }
   .eyebrow-line {
-    width: 13px;
+    width: 6px;
+    height: 6px;
   }
   .page-heading h1 {
     font-size: 20px;
@@ -663,9 +667,9 @@
     grid-template-columns: 1fr 1fr;
     position: relative;
     padding: 15px 13px;
-    background: #142028;
-    border: 1px solid #2a3d47;
-    border-radius: 7px;
+    background: var(--panel-raised);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
     gap: 13px 10px;
     min-width: 0;
   }
@@ -706,7 +710,7 @@
   .model-table td[data-label]::before {
     content: attr(data-label);
     display: block;
-    color: #678a9c;
+    color: var(--muted);
     font-size: 10px;
     margin-bottom: 6px;
   }
@@ -728,7 +732,7 @@
   }
   .model-backend > span:first-child {
     font-size: 10px;
-    color: #abc6d5;
+    color: var(--text-secondary);
   }
   .table-secondary {
     font-size: 10px;
@@ -881,24 +885,24 @@
   gap: 10px;
   margin-bottom: 16px;
   font-size: 11px;
-  color: #91a8b4;
+  color: var(--text-secondary);
   padding: 10px 13px;
-  border: 1px solid #344b59;
-  border-radius: 6px;
-  background: #15232d;
+  border: 1px solid var(--blue-border);
+  border-radius: var(--radius-sm);
+  background: var(--blue-soft);
 }
 .demo-banner > span {
   font-size: 10px;
-  color: #abd1ea;
-  border: 1px solid #456275;
-  border-radius: 3px;
+  color: var(--blue);
+  border: 1px solid var(--blue-border);
+  border-radius: 4px;
   padding: 2px 6px;
   white-space: nowrap;
 }
 .public-disclaimer {
   font-size: 11px;
   line-height: 1.8;
-  color: #92a6b0;
+  color: var(--muted);
   margin-bottom: 15px;
 }
 

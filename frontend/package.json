@@ -21,10 +21,17 @@
     "lint": "eslint src tests --max-warnings 0"
   },
   "dependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@vueuse/core": "^15.1.0",
     "highlight.js": "11.12.0",
+    "lucide-vue-next": "^1.0.0",
     "markdown-it": "15.0.2",
+    "motion-v": "^2.13.0",
+    "reka-ui": "^2.12.0",
+    "tailwindcss": "^4.3.5",
     "three": "^0.169.0",
-    "vue": "3.5.42"
+    "vue": "3.5.42",
+    "vue-router": "^4.6.5"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
