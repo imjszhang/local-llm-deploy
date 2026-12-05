@@ -1,0 +1,26 @@
+services:
+  runner:
+    image: gitea/runner:5.2.0-dind
+    restart: unless-stopped
+    privileged: true
+    cpus: 4
+    mem_limit: 4g
+    environment:
+      GITEA_INSTANCE_URL: http://host.docker.internal:3001
+      GITEA_RUNNER_REGISTRATION_TOKEN_FILE: /run/secrets/registration
+      GITEA_RUNNER_NAME: local-docker-arm64
+      GITEA_RUNNER_LABELS: linux-arm64:docker://node:24-bookworm
+      CONFIG_FILE: /config.yaml
+      http_proxy: http://host.docker.internal:8081
+      https_proxy: http://host.docker.internal:8081
+      no_proxy: localhost,127.0.0.1,host.docker.internal,::1
+      HTTP_PROXY: http://host.docker.internal:8081
+      HTTPS_PROXY: http://host.docker.internal:8081
+      NO_PROXY: localhost,127.0.0.1,host.docker.internal,::1
+    volumes:
+      - ../../data/gitea-runner/state:/data
+      - runner-docker:/var/lib/docker
+      - ./config.yaml:/config.yaml:ro
+      - ../../data/gitea-runner/registration:/run/secrets/registration:ro
+volumes:
+  runner-docker:

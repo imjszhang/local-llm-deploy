@@ -43,6 +43,7 @@ from .monitoring import Monitoring
 from .monitor_api import MonitorAPI, monitor_target
 from .mcp_admin import MCPAdminAPI, authorize as authorize_mcp_admin, is_admin_path
 from .agents_api import AgentMonitor
+from . import git_admin
 from .routing import Router, RoutingError, normalize_proxy_path
 from .scheduling import Scheduler, QueueFull, BackendUncertain, estimate_kv_tokens
 from .settings import GatewaySettings
@@ -237,6 +238,9 @@ class ProxyHandler(SimpleHTTPRequestHandler):
         writer = ResponseWriter(self)
         self._console_response = urlsplit(self.path).path.startswith(('/console-api', '/chat-api', '/mcp-admin-api'))
         try:
+            if git_admin.is_git_path(urlsplit(self.path).path):
+                git_admin.preflight(self)
+                return super().handle_expect_100()
             if is_admin_path(urlsplit(self.path).path):
                 authorize_mcp_admin(self)
                 return super().handle_expect_100()
@@ -631,6 +635,9 @@ class ProxyHandler(SimpleHTTPRequestHandler):
         self.connection.settimeout(ctx.settings.client_write_timeout)
         path = urlsplit(self.path).path
         try:
+            if git_admin.is_git_path(path):
+                git_admin.dispatch(self, writer)
+                return
             if is_admin_path(path):
                 ctx.mcp_admin.dispatch(self, writer)
                 return

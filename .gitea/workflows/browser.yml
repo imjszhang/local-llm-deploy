@@ -1,0 +1,16 @@
+name: Browser tests
+on: workflow_dispatch
+jobs:
+  browser:
+    runs-on: linux-arm64
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          github-server-url: http://host.docker.internal:3001
+      - name: Run browser tests
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run bundle
+          npx playwright install --with-deps chromium webkit
+          npm run test:e2e

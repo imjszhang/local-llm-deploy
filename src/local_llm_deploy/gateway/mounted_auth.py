@@ -94,7 +94,9 @@ class MountedAppAuth:
         if method == 'POST':
             # Allow direct same-origin LAN access for mounted apps.
             # An explicitly invalid credential never falls back to local trust.
-            local = not handler.headers.get_all('Authorization', []) and ConsoleSessions.local_origin(handler, issuing=True, allow_lan=True)
+            explicit = (app.raw.get('auth') or {}).get('explicit_login', False)
+            local = (not explicit and not handler.headers.get_all('Authorization', []) and
+                     ConsoleSessions.local_origin(handler, issuing=True, allow_lan=True))
             if not authorized and not local:
                 raise RoutingError(401, '请使用统一网关凭据登录；自动认证仅支持本机或局域网同源入口')
             token = secrets.token_urlsafe(32)
@@ -126,7 +128,8 @@ class MountedAppAuth:
             headers['X-Gateway-Proxy'] = '1'
             return headers
         secret, _, _, _, authorized = self.credentials(handler, app)
-        public = handler.command in ('GET', 'HEAD') and route in STATIC
+        public_assets = (app.raw.get('auth') or {}).get('public_assets', ())
+        public = handler.command in ('GET', 'HEAD') and (route in STATIC or route in public_assets)
         if not authorized and not public:
             raise RoutingError(401, '请通过统一网关登录')
         # Neither user credentials nor caller-supplied assertions reach upstream.

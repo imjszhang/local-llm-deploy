@@ -1,0 +1,17 @@
+runner:
+  capacity: 1
+  envs:
+    http_proxy: http://host.docker.internal:8081
+    https_proxy: http://host.docker.internal:8081
+    no_proxy: localhost,127.0.0.1,host.docker.internal,::1
+    HTTP_PROXY: http://host.docker.internal:8081
+    HTTPS_PROXY: http://host.docker.internal:8081
+    NO_PROXY: localhost,127.0.0.1,host.docker.internal,::1
+  timeout: 45m
+  shutdown_timeout: 1m
+container:
+  privileged: false
+  options: --cpus=4 --memory=3g
+  valid_volumes: []
+cache:
+  enabled: false

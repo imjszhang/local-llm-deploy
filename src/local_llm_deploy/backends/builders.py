@@ -199,7 +199,7 @@ def build_mcp_hub(paths, options=None, *, env=None, validate=True):
     spec = ServiceSpec("mcp-hub", "MCP Hub", argv, paths.root, service_env, listen["host"], listen["port"],
                        paths.logs / "mcp-hub.log", paths.run / "mcp-hub.pid", management,
                        "/health", float(_option(options, "timeout", 30)),
-                       "com.local-llm-deploy.mcp-hub", True, False)
+                       "com.local-llm-deploy.mcp-hub", True, False, requires_model_registry=False)
     return _check(spec) if validate else spec
 
 
@@ -226,4 +226,47 @@ def build_ds4(paths, options=None, *, env=None, validate=True):
                        "/v1/models", float(_option(options, "timeout", 300)), "com.local-llm-deploy.ds4", False, False, model)
     if validate and not model.exists():
         raise LifecycleError(f"找不到 DS4 模型: {model}")
+    return _check(spec) if validate else spec
+
+
+def build_git_service(paths, options=None, *, env=None, validate=True):
+    from ..git_service.config import ConfigStore
+    env = dict(os.environ if env is None else env)
+    config = ConfigStore(paths).load()
+    host = str(_option(options, "host", config["listen"]["host"]))
+    port = int(_option(options, "port", config["listen"]["port"]))
+    interpreter = _python(paths, "gateway", {}, env)
+    argv = (interpreter, "-m", "local_llm_deploy.git_service.server", "--project-root", str(paths.root),
+            "--host", host, "--port", str(port))
+    spec = ServiceSpec("git-service", "Git Projects", argv, paths.root,
+                       {"LOCAL_LLM_ROOT": str(paths.root), "LOCAL_LLM_MANAGED_INSTANCE": "1"},
+                       host, port, paths.logs / "git-service.log", paths.run / "git-service.pid",
+                       _option(options, "management", "launchd" if sys.platform == "darwin" else "process"),
+                       "/health", float(_option(options, "timeout", 30)),
+                       "com.local-llm-deploy.git-service", True, False, requires_model_registry=False)
+    return _check(spec) if validate else spec
+
+
+def build_gitea(paths, options=None, *, env=None, validate=True):
+    from ..git_service.config import ConfigStore
+    config = ConfigStore(paths).load()["gitea"]
+    if config["management"] == "external":
+        raise LifecycleError("Gitea 由外部部署管理")
+    directory = Path(config["work_path"])
+    ini = directory / "custom/conf/app.ini"
+    host = str(_option(options, "host", config["http_host"]))
+    port = int(_option(options, "port", config["http_port"]))
+    if host != config["http_host"] or port != config["http_port"]:
+        raise LifecycleError("Gitea 监听地址必须通过 git-service 配置与安装器更新，以保持 clone 地址一致")
+    argv = (str(config["binary"]), "web", "--config", str(ini), "--work-path", str(directory))
+    service_env = {"LOCAL_LLM_ROOT": str(paths.root), "GITEA_WORK_DIR": str(directory),
+                   "LOCAL_LLM_MANAGED_INSTANCE": "1"}
+    spec = ServiceSpec("gitea", "Gitea", argv, paths.root, service_env, host, port,
+                       paths.logs / "gitea.log", paths.run / "gitea.pid",
+                       _option(options, "management", "launchd" if sys.platform == "darwin" else "process"),
+                       "/api/healthz", float(_option(options, "timeout", 60)),
+                       "com.local-llm-deploy.gitea", True, False, requires_model_registry=False)
+    if validate:
+        from ..git_service.gitea_controller import validate_installed_config
+        validate_installed_config(config)
     return _check(spec) if validate else spec

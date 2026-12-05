@@ -35,6 +35,7 @@ class ServiceSpec:
     engine_revision: str | None = None
     supervisor_label: str | None = None
     launch_token: str | None = None
+    requires_model_registry: bool = True
 
     def as_dict(self) -> dict[str, Any]:
         argv = list(self.argv)
@@ -49,7 +50,8 @@ class ServiceSpec:
                 "ready_path": self.ready_path, "ready_timeout": self.ready_timeout,
                 "label": self.label, "run_at_load": self.run_at_load, "keep_alive": self.keep_alive,
                 "model_path": str(self.model_path) if self.model_path else None, "quant": self.quant,
-                "engine_profile": self.engine_profile, "engine_revision": self.engine_revision}
+                "engine_profile": self.engine_profile, "engine_revision": self.engine_revision,
+                "requires_model_registry": self.requires_model_registry}
 
 
 @dataclass(frozen=True)

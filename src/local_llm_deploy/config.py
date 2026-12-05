@@ -287,6 +287,7 @@ DEFAULT_APP_PREFIXES = {
 }
 RESERVED_APP_PREFIXES = (
     "/services", "/v1", "/api", "/monitor-api", "/agents-api", "/console-api", "/chat-api", "/gateway-api",
+    "/git-admin", "/git-admin-api", "/git-agent-api",
 )
 
 
@@ -337,7 +338,18 @@ def normalize_app(key: str, value: Any) -> AppSpec:
     if "auth" in cfg and cfg["auth"] is not None:
         auth = cfg["auth"]
         native = kind == "device-gateway" and auth == {"gateway": "console"}
-        signed = auth == {"gateway": "console", "upstream": "signed-v1"}
+        signed = (isinstance(auth, dict) and auth.get("gateway") == "console"
+                  and auth.get("upstream") == "signed-v1"
+                  and not set(auth) - {"gateway", "upstream", "explicit_login", "public_assets"})
+        if signed:
+            if "explicit_login" in auth and type(auth["explicit_login"]) is not bool:
+                raise ConfigError(f"{key}: auth.explicit_login 必须是布尔值")
+            assets = auth.get("public_assets", [])
+            if (not isinstance(assets, list) or len(assets) > 256 or
+                    any(not isinstance(asset, str) or not re.fullmatch(
+                        r"/(?:[A-Za-z0-9_-]+-assets|assets)/[A-Za-z0-9_-]+\.(?:js|css|svg|woff2?)", asset)
+                        for asset in assets)):
+                raise ConfigError(f"{key}: auth.public_assets 必须是构建资源的精确路径列表")
         file_auth = (
             isinstance(auth, dict)
             and set(auth) == {"gateway", "upstream", "token_file"}

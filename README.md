@@ -118,6 +118,7 @@ docs/                 部署、开发、架构、升级与验收文档
 - [监控控制台实施与验收](docs/monitor-ui-plan.md)
 - [Video Remake 视频工作台接入](docs/video-remake.md)
 - [独立 MCP Hub 与 ComfyUI 接入](docs/mcp-hub.md)
+- [Git 项目管理与私有托管](docs/git-service.md) · [实施计划](docs/git-service-plan.md)
 
 ### 本地模型对话
 

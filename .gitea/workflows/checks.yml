@@ -1,0 +1,29 @@
+name: Linux checks
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  checks:
+    runs-on: linux-arm64
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          github-server-url: http://host.docker.internal:3001
+      - name: Install Python tools
+        run: |
+          apt-get update
+          apt-get install -y git python3 python3-venv
+          python3 -m venv /tmp/ci-python
+          /tmp/ci-python/bin/pip install -e '.[dev]' -c constraints/dev.txt
+      - name: Python checks
+        run: |
+          /tmp/ci-python/bin/python -m ruff check src tests scripts/compat scripts/snapshot-dependencies.py bootstrap.py llm.py
+          /tmp/ci-python/bin/python -m unittest discover -s tests -t . -v
+          /tmp/ci-python/bin/python -m compileall -q src
+      - name: Frontend checks
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run typecheck
+          npm run lint
+          npm test
+          npm run build:check
+          npm run build:projects:check

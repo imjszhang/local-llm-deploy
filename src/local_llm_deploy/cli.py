@@ -19,11 +19,12 @@ from .lifecycle import launchd
 from .lifecycle.manager import foreground_service, instance_lock, reconcile, start_service, stop_service
 from .lifecycle.observe import health_ready, observe_instances
 from .lifecycle.types import LifecycleError
+from .lifecycle.core_services import CORE_KEYS, controller_for, core_status, configured_core_keys
 
 
 COMMANDS = ("list", "models", "registry", "apps", "download", "register", "remove", "start", "stop", "restart",
             "status", "logs", "plan", "foreground", "daemon", "reconcile", "config", "engine",
-            "deploy", "monitor", "compat", "run", "help")
+            "deploy", "monitor", "compat", "run", "git-service", "git-agent", "help")
 
 
 def _redact(value):
@@ -123,19 +124,18 @@ def _start(paths, argv, *, action="start", explicit_ds4=False):
     args = parser.parse_args(argv)
     if action == "foreground":
         args.management = "process"
-    if args.model == "mcp-hub":
-        from .mcp_hub.controller import HubController
-        controller = HubController(paths)
+    if args.model in CORE_KEYS:
+        controller = controller_for(args.model, paths)
         if args.dry_run or action == "plan":
             print(json.dumps(controller.plan(args), ensure_ascii=False, indent=2))
         elif action == "foreground":
             return controller.foreground(args)
         else:
             result = controller.restart(args) if action == "restart" else controller.start(args)
-            print(f"mcp-hub: {result['status']} (PID {result['pid'] or '-'}, port {result['port']})")
+            print(f"{args.model}: {result['status']} (PID {result['pid'] or '-'}, port {result['port']})")
         return 0
     if action == "restart":
-        raise LifecycleError("restart 当前仅支持 mcp-hub；模型请使用 stop 后 start")
+        raise LifecycleError("restart 当前支持核心服务；模型请使用 stop 后 start")
     if args.model != "serve-ui":
         _reject_proxy(paths, args.model, "启动")
     models = _models(paths, optional=args.model == "serve-ui" or explicit_ds4)
@@ -156,21 +156,27 @@ def _status(paths, argv):
     parser.add_argument("model", nargs="?")
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--probe", action="store_true", help="额外执行只读 HTTP 就绪检查")
+    parser.add_argument("--core", action="store_true", help="仅查询核心服务，无需模型注册表")
     args = parser.parse_args(argv)
-    if args.model == "mcp-hub":
-        from .mcp_hub.controller import HubController
-        row = HubController(paths).status()
+    if args.core or args.model in CORE_KEYS:
+        if args.core and args.model:
+            parser.error("--core 与具名服务不可同时使用")
+        rows = core_status(paths) if args.core else [controller_for(args.model, paths).status()]
         if args.json:
-            print(json.dumps([row], ensure_ascii=False, indent=2))
+            print(json.dumps(rows, ensure_ascii=False, indent=2))
         else:
-            print(f"mcp-hub: {row['status']} (PID {row['pid'] or '-'}, port {row['port']}, {row['management']})")
+            for row in rows:
+                print(f"{row['key']}: {row['status']} (PID {row['pid'] or '-'}, port {row['port']}, {row['management']})")
         return 0
     models = _models(paths, optional=True)
     proxies = _proxies(paths, optional=True)
     observations = observe_instances(paths, models, probe=args.probe)
-    selected = [args.model] if args.model else list(dict.fromkeys([*models, *observations, *proxies]))
+    selected = [args.model] if args.model else list(dict.fromkeys([*models, *observations, *proxies, *configured_core_keys(paths)]))
     rows = []
     for key in selected:
+        if key in CORE_KEYS and key not in models and key not in proxies:
+            rows.append(controller_for(key, paths).status())
+            continue
         proxy = proxies.get(key) or (_proxy(proxies, key) if args.model else None)
         if proxy is not None:
             rows.append(_proxy_status(proxy, probe=args.probe))
@@ -203,10 +209,9 @@ def _stop(paths, argv, *, explicit=False):
     args = parser.parse_args(argv)
     if bool(args.model) == args.all:
         parser.error("提供一个模型名或 --all")
-    if args.model == "mcp-hub":
-        from .mcp_hub.controller import HubController
-        row = HubController(paths).stop(timeout=args.timeout)
-        print(f"mcp-hub: {row['status']}")
+    if args.model in CORE_KEYS:
+        row = controller_for(args.model, paths).stop(timeout=args.timeout)
+        print(f"{args.model}: {row['status']}")
         return 0
     if args.model:
         _reject_proxy(paths, args.model, "停止")
@@ -226,15 +231,14 @@ def _daemon(paths, argv, *, explicit_ds4=False):
     parser = _start_options(_parser("daemon"))
     parser.add_argument("operation", choices=("install", "uninstall", "start"), nargs="?", default="start")
     args = parser.parse_args(argv)
-    if args.model == "mcp-hub":
-        from .mcp_hub.controller import HubController
+    if args.model in CORE_KEYS:
         args.management = "launchd"
-        controller = HubController(paths)
+        controller = controller_for(args.model, paths)
         if args.dry_run:
             print(json.dumps(controller.plan(args), ensure_ascii=False, indent=2))
         else:
             row = controller.daemon(args.operation, args)
-            print(f"mcp-hub: {args.operation} 完成 ({row['status']})")
+            print(f"{args.model}: {args.operation} 完成 ({row['status']})")
         return 0
     if args.model not in ("serve-ui", "ds4"):
         _reject_proxy(paths, args.model, "由 launchd 管理")
@@ -389,6 +393,12 @@ def main(argv=None):
     try:
         paths = project_paths(ns.project_root)
         cmd, args = ns.command, ns.args
+        if cmd == "git-service":
+            from .git_service.install import main as git_main
+            return git_main(args, paths=paths)
+        if cmd == "git-agent":
+            from .git_agent.cli import main as agent_main
+            return agent_main(args)
         if cmd == "registry":
             from . import registry
             return registry.main(args, paths=paths)
@@ -404,7 +414,16 @@ def main(argv=None):
         if cmd == "list":
             sub = _parser("list")
             sub.add_argument("--json", action="store_true")
+            sub.add_argument("--core", action="store_true")
             opts = sub.parse_args(args)
+            if opts.core:
+                rows = core_status(paths)
+                if opts.json:
+                    print(json.dumps(rows, ensure_ascii=False, indent=2))
+                else:
+                    for row in rows:
+                        print(f"{row['key']:24s} :{row['port']} {row['status']}")
+                return 0
             models, proxies = load_catalog(paths.registry)
             apps = load_apps(paths.registry)
             observations = observe_instances(paths, models)
@@ -486,9 +505,8 @@ def main(argv=None):
             sub.add_argument("--no-follow", action="store_true")
             sub.add_argument("--lines", type=int, default=100)
             opts = sub.parse_args(args)
-            if opts.model == "mcp-hub":
-                from .mcp_hub.controller import HubController
-                controller = HubController(paths)
+            if opts.model in CORE_KEYS:
+                controller = controller_for(opts.model, paths)
                 if opts.no_follow:
                     print(controller.logs(opts.lines), end="")
                 else:

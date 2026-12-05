@@ -14,11 +14,13 @@
     "build": "vite build && node scripts/export-static.mjs",
     "build:check": "vite build && node scripts/export-static.mjs --check",
     "build:agents": "vite build --config vite.agents.config.ts && node scripts/export-agents.mjs",
-    "build:all": "npm run build && npm run build:agents",
+    "build:all": "npm run build && npm run build:agents && npm run build:projects",
     "preview": "vite preview --host 127.0.0.1 --port 4174 --strictPort",
     "test:e2e": "playwright test",
     "bundle": "vite build",
-    "lint": "eslint src tests --max-warnings 0"
+    "lint": "eslint src tests --max-warnings 0",
+    "build:projects": "vite build --config vite.projects.config.ts && node scripts/export-projects.mjs",
+    "build:projects:check": "vite build --config vite.projects.config.ts && node scripts/export-projects.mjs --check"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",

@@ -14,6 +14,9 @@ frontend/test-results/
 frontend/playwright-report/
 frontend/coverage/
 frontend/dist-agents/
+frontend/dist-projects/
+/tools/gitea
+/tools/gitea-*
 
 # 模型与构建产物（llama.cpp 需单独 clone，见 README）
 models/
