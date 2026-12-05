@@ -23,6 +23,8 @@ TTL = 12 * 3600
 
 def enabled(app):
     auth = app.raw.get('auth') or {}
+    if app.kind == 'device-gateway':
+        return auth == {'gateway': 'console'}
     return (app.kind == 'http' and auth.get('gateway') == 'console'
             and auth.get('upstream') in ('signed-v1', 'bearer-file'))
 
@@ -92,7 +94,7 @@ class MountedAppAuth:
         if method == 'POST':
             # Allow direct same-origin LAN access for mounted apps.
             # An explicitly invalid credential never falls back to local trust.
-            local = not handler.headers.get('Authorization') and ConsoleSessions.local_origin(handler, issuing=True, allow_lan=True)
+            local = not handler.headers.get_all('Authorization', []) and ConsoleSessions.local_origin(handler, issuing=True, allow_lan=True)
             if not authorized and not local:
                 raise RoutingError(401, '请使用统一网关凭据登录；自动认证仅支持本机或局域网同源入口')
             token = secrets.token_urlsafe(32)

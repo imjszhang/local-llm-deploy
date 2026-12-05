@@ -37,7 +37,7 @@ def load_registered_apps(path: Path) -> dict[str, AppSpec]:
     specs = {}
     for key, value in raw_apps.items():
         try:
-            if not isinstance(value, dict) or value.get("kind") != "http":
+            if not isinstance(value, dict) or value.get("kind") not in ("http", "device-gateway"):
                 continue
             specs[_registry_key(key)] = normalize_app(key, value)
         except ConfigError:
@@ -146,11 +146,11 @@ class AppRegistrationStore:
         key = _registry_key(key)
         if not isinstance(body, dict):
             raise ConfigError(f"{key}: 注册内容必须是对象")
-        if body.get("type") not in (None, "app") or body.get("kind") not in (None, "http"):
-            raise ConfigError(f"{key}: 自行注册只支持 kind=http")
+        if body.get("type") not in (None, "app") or body.get("kind") not in (None, "http", "device-gateway"):
+            raise ConfigError(f"{key}: 自行注册只支持 http 或 device-gateway")
         payload = dict(body)
         payload["type"] = "app"
-        payload["kind"] = "http"
+        payload["kind"] = body.get("kind") or "http"
         spec = normalize_app(key, payload)
         with file_lock(self.path.with_suffix(".json.lock")):
             current = _read_document(self.path) if self.path.is_file() else {}

@@ -49,6 +49,7 @@ KIND_LABELS = {
     'monitor': '运行监控与模型对话',
     'agents': '本机 AI 探员',
     'http': '自行注册的应用',
+    'device-gateway': '多设备视频网关',
 }
 
 KIND_TONES = {

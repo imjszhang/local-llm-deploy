@@ -27,6 +27,7 @@ from .mcp_guide import MCPGuide
 from .home import render_home
 from .device_workbenches import dispatch as dispatch_device_workbenches
 from .mounted_auth import MountedAppAuth, enabled as mounted_auth_enabled, SESSION as APP_SESSION
+from .native_devices import NativeDeviceGateways
 from .auth import ApiAuth, BackendAuthError, ConsoleSessions, backend_credentials
 from .chat_store import ChatStore, MAX_BYTES as CHAT_MAX_BYTES, chat_target, parse_payload
 from .discovery import Discovery
@@ -84,6 +85,7 @@ class GatewayContext:
         self.auth = auth or ApiAuth(self.paths.api_key)
         self.console_sessions = ConsoleSessions(self.auth)
         self.mounted_auth = MountedAppAuth(self.auth)
+        self.native_devices = NativeDeviceGateways(self)
         self.chat_store = ChatStore(self.paths)
         self.mcp_admin = mcp_admin or MCPAdminAPI(self)
         self.mcp_guide = mcp_guide or MCPGuide(self.paths)
@@ -216,6 +218,8 @@ class ProxyHandler(SimpleHTTPRequestHandler):
         super().send_response(code, message)
 
     def end_headers(self):
+        if self.close_connection:
+            self.send_header('Connection', 'close')
         cache_control = getattr(self, '_static_cache_control', None)
         if cache_control and getattr(self, '_response_status', None) in (200, 304):
             self.send_header('Cache-Control', cache_control)
@@ -242,7 +246,9 @@ class ProxyHandler(SimpleHTTPRequestHandler):
                 return super().handle_expect_100()
             app, _mode = match_app(self.path, self.context.apps)
             path = urlsplit(self.path if app is not None else normalize_proxy_path(self.path)).path
-            if app is not None and mounted_auth_enabled(app):
+            if app is not None and app.kind == 'device-gateway':
+                self.context.native_devices.preflight(self, app)
+            elif app is not None and mounted_auth_enabled(app):
                 target = knowledge_backend_url(self.path, app.upstream.rstrip('/'), app.prefix)
                 if urlsplit(target).path != APP_SESSION:
                     self.context.mounted_auth.headers(self, app, target, None)
@@ -648,13 +654,20 @@ class ProxyHandler(SimpleHTTPRequestHandler):
                 if self._known_console_authorization():
                     raise RoutingError(401, f'Console session does not authorize {app.kind} requests')
                 if mode == 'legacy':
+                    if app.kind == 'device-gateway' and self.command not in ('GET', 'HEAD'):
+                        raise RoutingError(405, '设备网关写入需要完整 API 路径')
                     legacy = next(item for item in app.legacy_prefixes if matches_prefix(self.path, item))
                     writer.start(301, {'Location': rewrite_legacy(self.path, legacy, app.prefix)})
                     writer.finish()
                     return
                 if path == app.prefix:
+                    if app.kind == 'device-gateway' and self.command not in ('GET', 'HEAD'):
+                        raise RoutingError(405, '设备网关写入需要完整 API 路径')
                     writer.start(301, {'Location': slash_redirect(self.path, app.prefix)})
                     writer.finish()
+                    return
+                if app.kind == 'device-gateway':
+                    ctx.native_devices.dispatch(self, writer, app)
                     return
                 if app.kind == 'knowledge':
                     body = self._body()

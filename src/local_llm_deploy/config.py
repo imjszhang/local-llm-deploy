@@ -280,7 +280,7 @@ def normalize_proxy(key: str, value: Any) -> ProxySpec:
     )
 
 
-APP_KINDS = ("knowledge", "video", "monitor", "agents", "http")
+APP_KINDS = ("knowledge", "video", "monitor", "agents", "http", "device-gateway")
 SINGLETON_APP_KINDS = ("knowledge", "video", "monitor", "agents")
 DEFAULT_APP_PREFIXES = {
     "knowledge": "/knowledge", "video": "/video", "monitor": "/monitor", "agents": "/agents",
@@ -312,12 +312,12 @@ def normalize_app(key: str, value: Any) -> AppSpec:
         raise ConfigError(f"{key}: 不是 app 条目")
     kind = cfg.get("kind")
     if kind not in APP_KINDS:
-        raise ConfigError(f"{key}: kind 必须是 knowledge、video、monitor、agents 或 http")
+        raise ConfigError(f"{key}: kind 必须是 knowledge、video、monitor、agents、http 或 device-gateway")
     alias = cfg.get("alias") or key
     if not isinstance(alias, str) or not alias or any(c in alias for c in ("\n", "\r", "\x00")):
         raise ConfigError(f"{key}: alias 必须是非空字符串")
-    if kind == "http" and not cfg.get("prefix"):
-        raise ConfigError(f"{key}: http 应用必须声明 prefix")
+    if kind in ("http", "device-gateway") and not cfg.get("prefix"):
+        raise ConfigError(f"{key}: {kind} 应用必须声明 prefix")
     prefix = _app_prefix(key, "prefix", cfg.get("prefix") or DEFAULT_APP_PREFIXES[kind])
     raw_legacy = cfg.get("legacy_prefixes", [])
     if raw_legacy is None:
@@ -336,6 +336,7 @@ def normalize_app(key: str, value: Any) -> AppSpec:
         raise ConfigError(f"{key}: {kind} 不能声明 upstream")
     if "auth" in cfg and cfg["auth"] is not None:
         auth = cfg["auth"]
+        native = kind == "device-gateway" and auth == {"gateway": "console"}
         signed = auth == {"gateway": "console", "upstream": "signed-v1"}
         file_auth = (
             isinstance(auth, dict)
@@ -345,11 +346,22 @@ def normalize_app(key: str, value: Any) -> AppSpec:
             and isinstance(auth.get("token_file"), str)
             and Path(auth["token_file"]).is_absolute()
         )
-        if kind != "http" or not (signed or file_auth):
+        if not native and (kind != "http" or not (signed or file_auth)):
             raise ConfigError(f"{key}: HTTP app auth requires console with signed-v1 or bearer-file and an absolute token_file")
+    if kind == "device-gateway":
+        if cfg.get("protocol") not in ("js-video", "video-remake"):
+            raise ConfigError(f"{key}: device-gateway protocol 必须为 js-video 或 video-remake")
+        if cfg.get("auth") != {"gateway": "console"}:
+            raise ConfigError(f"{key}: device-gateway 必须使用统一 console 认证")
+        for field in ("root", "home"):
+            if not isinstance(cfg.get(field), str) or not Path(cfg[field]).is_absolute():
+                raise ConfigError(f"{key}: device-gateway {field} 必须是绝对路径")
+        if cfg.get("node"):
+            raise ConfigError(f"{key}: 原生设备网关不启动 Node 服务")
     if "device_workbenches" in cfg:
         mappings = cfg["device_workbenches"]
-        if kind != "http" or (cfg.get("auth") or {}).get("upstream") != "bearer-file" or not isinstance(mappings, dict):
+        native_remake = kind == "device-gateway" and cfg.get("protocol") == "video-remake"
+        if not isinstance(mappings, dict) or not (native_remake or (kind == "http" and (cfg.get("auth") or {}).get("upstream") == "bearer-file")):
             raise ConfigError(f"{key}: device_workbenches 需要启用 bearer-file 的 HTTP 设备网关")
         for device_id, address in mappings.items():
             if not isinstance(device_id, str) or not re.fullmatch(r"d-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", device_id):

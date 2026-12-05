@@ -33,6 +33,8 @@ python3 -m venv .venv
 
 局域网 MCP 服务由独立的 **MCP Hub** 提供，默认端口 `8899`，首个服务为 ComfyUI。首页的 [MCP Hub 管理页](http://127.0.0.1:8888/mcp-hub/) 可配置服务、独立启停、创建设备令牌及查看任务和日志；该页面使用管理员根密钥登录，Hub 离线时仍可管理。安装与客户端接入见 [MCP Hub 指南](docs/mcp-hub.md)。
 
+多设备视频制作推荐使用 `8888` 原生设备网关：video-remake 入口为 `/remake-gateway/`，js-video 为 `/js-video/`，两者与统一网关在同一进程运行并各自保存登记元数据，无需独立的 `8787` / `8790` 服务。原 `/remake/` 制作工作台仍由独立 `8786` 服务提供。安装、旧登记迁移与回退要求见 [视频工作台与设备网关](docs/video-remake.md)。
+
 ## 日常管理
 
 ```bash
