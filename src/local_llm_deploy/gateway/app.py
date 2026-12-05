@@ -25,6 +25,7 @@ from .apps import (knowledge_backend_url, knowledge_timeout, knowledge_upstream,
 from .guide import build_guide, render_guide, wants_html
 from .mcp_guide import MCPGuide
 from .home import render_home
+from .device_workbenches import dispatch as dispatch_device_workbenches
 from .mounted_auth import MountedAppAuth, enabled as mounted_auth_enabled, SESSION as APP_SESSION
 from .auth import ApiAuth, BackendAuthError, ConsoleSessions, backend_credentials
 from .chat_store import ChatStore, MAX_BYTES as CHAT_MAX_BYTES, chat_target, parse_payload
@@ -665,6 +666,8 @@ class ProxyHandler(SimpleHTTPRequestHandler):
                     )
                     return
                 if app.kind == 'http':
+                    if dispatch_device_workbenches(self, writer, app):
+                        return
                     target = knowledge_backend_url(self.path, app.upstream.rstrip('/'), app.prefix)
                     if mounted_auth_enabled(app) and urlsplit(target).path == APP_SESSION:
                         ctx.mounted_auth.session(self, writer, app)

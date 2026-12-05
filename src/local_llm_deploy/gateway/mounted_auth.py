@@ -49,21 +49,21 @@ class MountedAppAuth:
             raise RoutingError(403, 'Invalid authority')
         return f'{scheme}://{host}'
 
-    def check_origin(self, handler):
+    def check_origin(self, handler, *, workbench=False):
         origin = self.origin(handler)
         origins = handler.headers.get_all('Origin', [])
         if origins and origins != [origin] or handler.headers.get('Sec-Fetch-Site') == 'cross-site':
             raise RoutingError(403, 'Cross-origin app request rejected')
-        if handler.command not in ('GET', 'HEAD') and handler.headers.get('X-Gateway-App-Request') != '1' and not handler.headers.get('Authorization'):
+        if handler.command not in ('GET', 'HEAD') and handler.headers.get('X-Gateway-App-Request') != '1' and not handler.headers.get('Authorization') and not (workbench and handler.headers.get('X-Remake-Action')):
             raise RoutingError(403, 'Explicit app request header required')
         return origin
 
-    def credentials(self, handler, app):
+    def credentials(self, handler, app, *, workbench=False):
         key = self.auth.key()
         if not key:
             raise RoutingError(503, 'Configure a gateway API key before enabling app authentication')
         secret = signing_key(key, app)
-        origin = self.check_origin(handler)
+        origin = self.check_origin(handler, workbench=workbench)
         name = 'gateway_app_' + hashlib.sha256(app.key.encode()).hexdigest()[:16]
         try:
             cookie = SimpleCookie(handler.headers.get('Cookie', ''))

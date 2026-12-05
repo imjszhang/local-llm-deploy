@@ -347,6 +347,16 @@ def normalize_app(key: str, value: Any) -> AppSpec:
         )
         if kind != "http" or not (signed or file_auth):
             raise ConfigError(f"{key}: HTTP app auth requires console with signed-v1 or bearer-file and an absolute token_file")
+    if "device_workbenches" in cfg:
+        mappings = cfg["device_workbenches"]
+        if kind != "http" or (cfg.get("auth") or {}).get("upstream") != "bearer-file" or not isinstance(mappings, dict):
+            raise ConfigError(f"{key}: device_workbenches 需要启用 bearer-file 的 HTTP 设备网关")
+        for device_id, address in mappings.items():
+            if not isinstance(device_id, str) or not re.fullmatch(r"d-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", device_id):
+                raise ConfigError(f"{key}: device_workbenches 需要有效设备 ID")
+            _absolute_http_url(key, "device_workbenches", address)
+            if urlsplit(address).query or urlsplit(address).fragment:
+                raise ConfigError(f"{key}: 工作台上游地址不能包含查询或片段")
     timeout = cfg.get("timeout")
     if timeout is not None and (not _finite_number(timeout) or timeout <= 0):
         raise ConfigError(f"{key}: timeout 必须是有限正数")
