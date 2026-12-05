@@ -16,10 +16,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--js-video-repo', type=Path)
     parser.add_argument('--remake-repo', type=Path)
+    parser.add_argument('--pkm-repo', type=Path)
     parser.add_argument('--gateway', default='http://127.0.0.1:8888')
     parser.add_argument('--dry-run', action='store_true')
     args = parser.parse_args()
-    plan = prepare(ROOT, js_video_repo=args.js_video_repo, remake_repo=args.remake_repo, gateway=args.gateway)
+    plan = prepare(ROOT, js_video_repo=args.js_video_repo, remake_repo=args.remake_repo, pkm_repo=args.pkm_repo, gateway=args.gateway)
     result = summary(plan) if args.dry_run else install(plan)
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0

@@ -91,11 +91,11 @@ def stable_digest(value):
     return _sha(canonical_json(value))
 
 
-def manifest_hash(item):
-    result = {key: item[key] for key in ('title', *METADATA) if key in item}
+def manifest_hash(item, metadata=METADATA, file_metadata=()):
+    result = {key: item[key] for key in ('title', *metadata) if key in item}
     # Existing js-video role IDs contain lowercase ASCII letters/digits/hyphens;
     # their lexical ordering is identical to the source's role.localeCompare.
-    result['files'] = [{key: file[key] for key in ('role', 'name', 'bytes', 'sha256', 'channel') if key in file}
+    result['files'] = [{key: file[key] for key in ('role', 'name', 'bytes', 'sha256', 'channel', *file_metadata) if key in file}
                        for file in sorted(item['files'], key=lambda entry: entry['role'])]
     return stable_digest(result)
 
@@ -123,6 +123,12 @@ def _sequence(value):
     if isinstance(value, bool) or not isinstance(value, (int, float)) or not 1 <= value <= SAFE_INTEGER or int(value) != value:
         raise RoutingError(400, '上报序号无效')
     return int(value)
+
+
+def _file_size(value):
+    if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value <= SAFE_INTEGER:
+        raise RoutingError(400, '文件大小无效')
+    return value
 
 
 def _object(value):
@@ -175,7 +181,7 @@ def _project(item):
             'status': item['status'][:100] if isinstance(item.get('status'), str) else 'working'}
 
 
-def _delivery(item, workspace_id):
+def _delivery(item, workspace_id, metadata=METADATA, file_metadata=(), allow_unknown_origin=False, publications=_publications):
     _object(item)
     readonly = item.get('ownerWorkspaceId') != workspace_id
     if readonly and item.get('readOnly') is not True:
@@ -190,26 +196,31 @@ def _delivery(item, workspace_id):
         if name.startswith('.') or '/' in name or '\\' in name:
             raise RoutingError(400, '交付文件摘要无效')
         entry = {'name': name, 'role': _text(file.get('role'), '文件角色', 100),
-                 'bytes': _sequence(file.get('bytes')), 'sha256': _hash(file.get('sha256'))}
+                 'bytes': _file_size(file.get('bytes')), 'sha256': _hash(file.get('sha256'))}
         if file.get('channel'):
             entry['channel'] = _text(file['channel'], '渠道', 100)
+        for key in file_metadata:
+            relative = _text(file.get(key), key, 2000)
+            if '\\' in relative or any(part in ('', '.', '..') for part in relative.split('/')):
+                raise RoutingError(400, '交付包内路径无效')
+            entry[key] = relative
         files.append(entry)
     if len({file['name'] for file in files}) != len(files):
         raise RoutingError(400, '交付文件名重复')
     result = {'ownerWorkspaceId': owner, 'readOnly': readonly, 'files': files}
     for key, name in (('deliveryId', '交付 ID'), ('projectId', '项目 ID'), ('originWorkspaceId', '来源工作区 ID'), ('revisionId', '版本 ID')):
-        result[key] = _identifier(item.get(key), name)
+        result[key] = None if key == 'originWorkspaceId' and allow_unknown_origin and item.get(key) is None else _identifier(item.get(key), name)
     for key in ('revisionNumber', 'recordSequence'):
         result[key] = _sequence(item.get(key))
     for key, name, length in (('id', '交付别名', 100), ('title', '交付标题', 500), ('status', '交付状态', 100)):
         result[key] = _text(item.get(key), name, length)
     result['manifestHash'] = _hash(item.get('manifestHash'))
     result['availability'] = item.get('availability') if item.get('availability') in ('local', 'missing', 'partial') else 'missing'
-    result.update({key: copy.deepcopy(item[key]) for key in METADATA if key in item})
-    result['publications'] = _publications(item.get('publications', []))
-    result['currentRevisionPublications'] = _publications(item.get('currentRevisionPublications', []))
+    result.update({key: copy.deepcopy(item[key]) for key in metadata if key in item})
+    result['publications'] = publications(item.get('publications', []))
+    result['currentRevisionPublications'] = publications(item.get('currentRevisionPublications', []))
     result['currentRevisionStatus'] = item['currentRevisionStatus'] if isinstance(item.get('currentRevisionStatus'), str) else item['status']
-    if manifest_hash(result) != result['manifestHash']:
+    if manifest_hash(result, metadata, file_metadata) != result['manifestHash']:
         raise RoutingError(409, '交付清单摘要不一致，内容冲突')
     return result
 
@@ -218,12 +229,17 @@ def _record_fingerprint(delivery):
     return stable_digest({key: value for key, value in delivery.items() if key not in ('availability', 'readOnly')})
 
 
-def _revision_fingerprint(delivery):
-    keys = ('projectId', 'originWorkspaceId', 'revisionId', 'revisionNumber', 'manifestHash', 'title', 'files', *METADATA)
+def _revision_fingerprint(delivery, metadata=METADATA):
+    keys = ('projectId', 'originWorkspaceId', 'revisionId', 'revisionNumber', 'manifestHash', 'title', 'files', *metadata)
     return stable_digest({key: delivery[key] for key in keys if key in delivery})
 
 
 class JsVideoStore:
+    metadata_fields = METADATA
+    file_metadata_fields = ()
+    allow_unknown_origin = False
+    normalize_publications = staticmethod(_publications)
+
     def __init__(self, home):
         self.home = Path(home)
         self.path = self.home / 'gateway.json'
@@ -315,7 +331,7 @@ class JsVideoStore:
                 or not isinstance(input.get('deliveries'), list) or len(input['projects']) > 10000 or len(input['deliveries']) > 10000):
             raise RoutingError(400, '设备摘要格式无效')
         projects = [_project(item) for item in input['projects']] if input['shareProjects'] else []
-        deliveries = [_delivery(item, workspace_id) for item in input['deliveries']] if input['shareProjects'] else []
+        deliveries = [_delivery(item, workspace_id, self.metadata_fields, self.file_metadata_fields, self.allow_unknown_origin, self.normalize_publications) for item in input['deliveries']] if input['shareProjects'] else []
         if len({item['projectId'] for item in projects}) != len(projects) or len({item['deliveryId'] for item in deliveries}) != len(deliveries):
             raise RoutingError(400, '设备摘要包含重复身份')
         body_hash = stable_digest({'shareProjects': input['shareProjects'], 'projects': projects, 'deliveries': deliveries})
@@ -329,7 +345,7 @@ class JsVideoStore:
             records, fingerprints = state.setdefault('records', {}), state.setdefault('revisionFingerprints', {})
             for delivery in deliveries:
                 known = records.get(delivery['deliveryId'])
-                fingerprint = _revision_fingerprint(delivery)
+                fingerprint = _revision_fingerprint(delivery, self.metadata_fields)
                 revision_key = delivery['deliveryId'] + '/' + delivery['revisionId']
                 previous = fingerprints.get(revision_key) or (known or {}).get('revisions', {}).get(delivery['revisionId'])
                 if previous and previous != fingerprint:

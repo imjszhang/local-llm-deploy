@@ -18,13 +18,14 @@ from .app_registry import (_read_document, _reject_conflicts, load_registered_ap
                            registration_path, ensure_agents_app, ensure_monitor_app)
 from .js_video_devices import JsVideoStore
 from .remake_devices import RemakeStore
+from .pkm_devices import PkmStore
 
 
 def _fingerprint(file):
     return hashlib.sha256(file.read_bytes()).hexdigest() if file.exists() else None
 
 
-def prepare(root, *, js_video_repo=None, remake_repo=None, gateway='http://127.0.0.1:8888'):
+def prepare(root, *, js_video_repo=None, remake_repo=None, pkm_repo=None, gateway='http://127.0.0.1:8888'):
     root = Path(root).resolve()
     parsed = urlsplit(gateway)
     if (parsed.scheme not in ('http', 'https') or not parsed.hostname or parsed.username or parsed.password
@@ -36,11 +37,12 @@ def prepare(root, *, js_video_repo=None, remake_repo=None, gateway='http://127.0
     for protocol, repo, key, prefix, alias in (
         ('js-video', js_video_repo, 'js-video-gateway', '/js-video', 'JS Video · 设备网关'),
         ('video-remake', remake_repo, 'video-remake-gateway', '/remake-gateway', 'Video Remake · 设备网关'),
+        ('x-pkm', pkm_repo, 'x-pkm-gateway', '/x-pkm', 'X PKM Research · 设备网关'),
     ):
         if repo is None:
             continue
         repo = Path(repo).expanduser().resolve()
-        asset = repo / ('tools/network/web/index.html' if protocol == 'js-video' else 'web/gateway.html')
+        asset = repo / {'js-video': 'tools/network/web/index.html', 'video-remake': 'web/gateway.html', 'x-pkm': 'working/lib/distributed/network/web/index.html'}[protocol]
         if not asset.is_file():
             raise ConfigError(f'{protocol} 页面资源不存在: {asset}')
         old = current.get(key, {})
@@ -55,7 +57,7 @@ def prepare(root, *, js_video_repo=None, remake_repo=None, gateway='http://127.0
             body['timeout'] = old['timeout']
         if protocol == 'video-remake' and 'device_workbenches' in old:
             body['device_workbenches'] = copy.deepcopy(old['device_workbenches'])
-        source = repo / ('.local/devices' if protocol == 'js-video' else '.gateway')
+        source = repo / {'js-video': '.local/devices', 'video-remake': '.gateway', 'x-pkm': '.local/distributed/devices'}[protocol]
         if protocol == 'video-remake' and (old.get('auth') or {}).get('token_file'):
             source = Path(old['auth']['token_file']).parent
         if protocol == 'video-remake' and not old:
@@ -66,7 +68,7 @@ def prepare(root, *, js_video_repo=None, remake_repo=None, gateway='http://127.0
         items.append({'key': key, 'body': body, 'native': native, 'source': str(source),
                       'legacyUpstream': old.get('upstream'), 'url': gateway.rstrip('/') + body['prefix'] + '/'})
     if not items:
-        raise ConfigError('至少指定 --js-video-repo 或 --remake-repo')
+        raise ConfigError('至少指定 --js-video-repo、--remake-repo 或 --pkm-repo')
     return {'root': str(root), 'config': str(file), 'fingerprint': _fingerprint(file), 'items': items}
 
 
@@ -77,7 +79,7 @@ def summary(plan):
 
 
 def _require_stopped(item):
-    if item['native']:
+    if item['native'] or item['body']['protocol'] == 'x-pkm':
         return
     source = Path(item['source'])
     name = 'gateway.json' if item['body']['protocol'] == 'js-video' else 'registry.json'
@@ -132,8 +134,8 @@ def install(plan):
                     stages.append((stage, home))
                 else:
                     stage = home
-                if body['protocol'] == 'js-video':
-                    store = JsVideoStore(stage)
+                if body['protocol'] in ('js-video', 'x-pkm'):
+                    store = (PkmStore if body['protocol'] == 'x-pkm' else JsVideoStore)(stage)
                     source_file = source / 'gateway.json'
                     if item['native']:
                         imported = {'gatewayId': store.index()['gatewayId'], 'reused': True}

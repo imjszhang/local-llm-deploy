@@ -349,8 +349,8 @@ def normalize_app(key: str, value: Any) -> AppSpec:
         if not native and (kind != "http" or not (signed or file_auth)):
             raise ConfigError(f"{key}: HTTP app auth requires console with signed-v1 or bearer-file and an absolute token_file")
     if kind == "device-gateway":
-        if cfg.get("protocol") not in ("js-video", "video-remake"):
-            raise ConfigError(f"{key}: device-gateway protocol 必须为 js-video 或 video-remake")
+        if cfg.get("protocol") not in ("js-video", "video-remake", "x-pkm"):
+            raise ConfigError(f"{key}: device-gateway protocol 必须为 js-video、video-remake 或 x-pkm")
         if cfg.get("auth") != {"gateway": "console"}:
             raise ConfigError(f"{key}: device-gateway 必须使用统一 console 认证")
         for field in ("root", "home"):

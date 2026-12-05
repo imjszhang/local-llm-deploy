@@ -17,6 +17,9 @@ READ = ('GET', 'HEAD')
 DEVICE_ROUTES = ('/api/gateway/register', '/api/gateway/heartbeat',
                  '/api/gateway/unregister', '/api/gateway/leave')
 ASSETS = {
+    'x-pkm': {'/': ('index.html', 'text/html; charset=utf-8'),
+              '/app.js': ('app.js', 'text/javascript; charset=utf-8'),
+              '/style.css': ('style.css', 'text/css; charset=utf-8')},
     'js-video': {'/': ('index.html', 'text/html; charset=utf-8'),
                  '/app.js': ('app.js', 'text/javascript; charset=utf-8'),
                  '/style.css': ('style.css', 'text/css; charset=utf-8')},
@@ -38,6 +41,9 @@ class NativeDeviceGateways:
         return decoded[len(app.prefix):] or '/', parsed.query
 
     def _store(self, app):
+        if app.raw['protocol'] == 'x-pkm':
+            from .pkm_devices import PkmStore
+            return PkmStore(Path(app.home))
         if app.raw['protocol'] == 'js-video':
             from .js_video_devices import JsVideoStore
             return JsVideoStore(Path(app.home))
@@ -117,7 +123,7 @@ class NativeDeviceGateways:
 
     def _asset(self, writer, app, route):
         filename, mime = ASSETS[app.raw['protocol']][route]
-        subdir = 'tools/network/web' if app.raw['protocol'] == 'js-video' else 'web'
+        subdir = {'js-video': 'tools/network/web', 'x-pkm': 'working/lib/distributed/network/web', 'video-remake': 'web'}[app.raw['protocol']]
         file = Path(app.root) / subdir / filename
         if not file.is_file():
             raise RoutingError(503, '设备网关页面资源尚未安装')
@@ -164,21 +170,21 @@ class NativeDeviceGateways:
             if route in ('/api/gateway/unregister', '/api/gateway/leave') and handler.command == 'POST':
                 body = self._body(handler)
                 token = self._bearer(handler)
-                result = (store.remove(body.get('workspaceId'), token) if protocol == 'js-video'
+                result = (store.remove(body.get('workspaceId'), token) if protocol in ('js-video', 'x-pkm')
                           else store.unregister(body, token))
                 return self._json(writer, result)
             if route == '/api/gateway/pairings' and handler.command == 'POST':
                 if self._body(handler):
                     raise RoutingError(400, '生成配对码不接受额外参数')
-                result = store.create_pairing() if protocol == 'js-video' else store.pairing()
+                result = store.create_pairing() if protocol in ('js-video', 'x-pkm') else store.pairing()
                 return self._json(writer, result, 201)
             removing = re.fullmatch(r'/api/gateway/devices/([a-z0-9-]+)', route)
             if removing and handler.command == 'DELETE':
                 if self._body(handler):
                     raise RoutingError(400, '撤销设备不接受额外参数')
-                result = store.remove(removing[1]) if protocol == 'js-video' else store.revoke(removing[1])
+                result = store.remove(removing[1]) if protocol in ('js-video', 'x-pkm') else store.revoke(removing[1])
                 return self._json(writer, result)
-            if protocol == 'js-video':
+            if protocol in ('js-video', 'x-pkm'):
                 return self._js_video(handler, writer, app, store, route, query, read)
             return self._remake(handler, writer, app, store, route, query, read)
         except RoutingError as error:
