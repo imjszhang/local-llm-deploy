@@ -6,11 +6,11 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from local_llm_deploy.config import (
+from js_mesh.config import (
     ConfigError, ProjectPaths, dump_registry, load_apps, load_catalog, load_models,
     normalize_app, normalize_models, normalize_registry,
 )
-from local_llm_deploy.gateway.app_registry import load_mounted_apps
+from js_mesh.gateway.app_registry import load_mounted_apps
 from tests.core.test_proxy_registry import proxy_cfg
 
 

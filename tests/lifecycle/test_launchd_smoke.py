@@ -1,6 +1,6 @@
 """Opt-in macOS LaunchAgent test; owns only a UUID label and a temporary fake server.
 
-Run: LOCAL_LLM_TEST_LAUNCHD=1 python -m unittest discover -s tests/lifecycle -t . -p test_launchd_smoke.py -v
+Run: JS_MESH_TEST_LAUNCHD=1 python -m unittest discover -s tests/lifecycle -t . -p test_launchd_smoke.py -v
 """
 from __future__ import annotations
 
@@ -16,15 +16,15 @@ import time
 import unittest
 import uuid
 
-from local_llm_deploy.config import ProjectPaths
-from local_llm_deploy.lifecycle import launchd
-from local_llm_deploy.lifecycle.manager import start_service, stop_service
-from local_llm_deploy.lifecycle.observe import health_ready, launchd_pid, observe_instances, read_pid
-from local_llm_deploy.lifecycle.types import ServiceSpec
+from js_mesh.config import ProjectPaths
+from js_mesh.lifecycle import launchd
+from js_mesh.lifecycle.manager import start_service, stop_service
+from js_mesh.lifecycle.observe import health_ready, launchd_pid, observe_instances, read_pid
+from js_mesh.lifecycle.types import ServiceSpec
 from tests.lifecycle.test_lifecycle import FAKE_SERVER, free_port
 
 
-@unittest.skipUnless(sys.platform == "darwin" and os.environ.get("LOCAL_LLM_TEST_LAUNCHD") == "1",
+@unittest.skipUnless(sys.platform == "darwin" and os.environ.get("JS_MESH_TEST_LAUNCHD") == "1",
                      "explicit isolated macOS launchd test")
 class LaunchdSmokeTests(unittest.TestCase):
     def _diagnostics(self, spec, paths):
@@ -38,14 +38,14 @@ class LaunchdSmokeTests(unittest.TestCase):
         return "\n" + json.dumps({"job": details, "observation": observed.as_dict() if observed else None}, indent=2) + "\n" + log
 
     def test_autostart_runner_publishes_after_ready_and_observation_is_read_only(self):
-        label = "com.local-llm-deploy.test." + uuid.uuid4().hex
+        label = "com.js-mesh.test." + uuid.uuid4().hex
         with tempfile.TemporaryDirectory(prefix="llm-launchd-no-pid-") as folder:
             paths = ProjectPaths(Path(folder))
             script = paths.root / "fake_server.py"
             script.write_text(FAKE_SERVER)
             port = free_port()
             spec = ServiceSpec("fresh-test", "fresh-test", (sys.executable, str(script), str(port)), paths.root,
-                               {"LOCAL_LLM_MANAGED_INSTANCE": "1"}, "127.0.0.1", port,
+                               {"JS_MESH_MANAGED_INSTANCE": "1"}, "127.0.0.1", port,
                                paths.logs / "fake.log", paths.run / "fresh-test.pid", "launchd", label=label,
                                run_at_load=True, keep_alive=False)
             try:
@@ -74,16 +74,16 @@ class LaunchdSmokeTests(unittest.TestCase):
                 launchd.plist_path(label).with_suffix(".plist.bak").unlink(missing_ok=True)
 
     def test_legacy_launchagent_entry_supervises_child_and_stops_safely(self):
-        label = "com.local-llm-deploy.test." + uuid.uuid4().hex
+        label = "com.js-mesh.test." + uuid.uuid4().hex
         with tempfile.TemporaryDirectory(prefix="llm-launchd-entry-") as folder:
             paths = ProjectPaths(Path(folder))
             (paths.root / "fake_server.py").write_text(FAKE_SERVER)
             wrapper = paths.root / "legacy_entry.py"
             wrapper.write_text('''from pathlib import Path
 import sys
-from local_llm_deploy.config import ProjectPaths
-from local_llm_deploy.lifecycle.types import ServiceSpec
-from local_llm_deploy.lifecycle.manager import foreground_service
+from js_mesh.config import ProjectPaths
+from js_mesh.lifecycle.types import ServiceSpec
+from js_mesh.lifecycle.manager import foreground_service
 p=ProjectPaths(Path(sys.argv[1])); port=int(sys.argv[2])
 s=ServiceSpec("entry-test","entry-test",(sys.executable,str(p.root/"fake_server.py"),str(port)),p.root,{},"127.0.0.1",port,p.logs/"backend.log",p.run/"entry-test.pid",ready_timeout=5)
 raise SystemExit(foreground_service(s,p,models={}))
@@ -97,7 +97,7 @@ raise SystemExit(foreground_service(s,p,models={}))
                 path = launchd.install(spec)
                 data = plistlib.loads(path.read_bytes())
                 data["ProgramArguments"] = list(spec.argv)
-                data["EnvironmentVariables"].pop("LOCAL_LLM_SERVICE_SPEC")
+                data["EnvironmentVariables"].pop("JS_MESH_SERVICE_SPEC")
                 path.write_bytes(plistlib.dumps(data))
                 launchd._run("bootstrap", f"gui/{os.getuid()}", str(path))
                 deadline = time.monotonic() + 10
@@ -120,7 +120,7 @@ raise SystemExit(foreground_service(s,p,models={}))
                 launchd.plist_path(label).with_suffix(".plist.bak").unlink(missing_ok=True)
 
     def test_temporary_agent_start_crash_recovery_stop_and_uninstall(self):
-        label = "com.local-llm-deploy.test." + uuid.uuid4().hex
+        label = "com.js-mesh.test." + uuid.uuid4().hex
         with tempfile.TemporaryDirectory(prefix="llm-launchd-test-") as folder:
             paths = ProjectPaths(Path(folder))
             script = paths.root / "fake_server.py"
@@ -159,7 +159,7 @@ raise SystemExit(foreground_service(s,p,models={}))
                 launchd.plist_path(label).with_suffix(".plist.bak").unlink(missing_ok=True)
 
     def test_autostart_cannot_load_or_publish_while_deletion_holds_installation_lock(self):
-        label = "com.local-llm-deploy.test." + uuid.uuid4().hex
+        label = "com.js-mesh.test." + uuid.uuid4().hex
         with tempfile.TemporaryDirectory(prefix="llm-launchd-lock-") as folder:
             paths = ProjectPaths(Path(folder))
             paths.run.mkdir()

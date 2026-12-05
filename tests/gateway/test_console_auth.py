@@ -9,7 +9,7 @@ import tempfile
 from types import SimpleNamespace
 import unittest
 
-from local_llm_deploy.gateway.auth import ApiAuth, ConsoleSessions
+from js_mesh.gateway.auth import ApiAuth, ConsoleSessions
 from tests.gateway import test_gateway_runtime as runtime
 
 

@@ -5,8 +5,8 @@ from pathlib import Path
 import unittest
 import wave
 
-from local_llm_deploy.services.tts import TTSHandler, validate_request
-from local_llm_deploy.services.common import RequestError
+from js_mesh.services.tts import TTSHandler, validate_request
+from js_mesh.services.common import RequestError
 from tests.services.test_services_contract import service
 
 
@@ -63,8 +63,8 @@ class TTSContract(unittest.TestCase):
 class TTSDeployment(unittest.TestCase):
     def test_installation_requires_speech_tokenizer_and_all_shards(self):
         import tempfile
-        from local_llm_deploy.config import normalize_models
-        from local_llm_deploy.artifacts.paths import weights_complete
+        from js_mesh.config import normalize_models
+        from js_mesh.artifacts.paths import weights_complete
         spec = normalize_models({'tts': {'type': 'tts'}})['tts']
         self.assertEqual(spec.endpoints, ('/v1/audio/speech',))
         with tempfile.TemporaryDirectory() as directory:
@@ -80,13 +80,13 @@ class TTSDeployment(unittest.TestCase):
 
     def test_launch_plan_uses_isolated_module(self):
         import tempfile
-        from local_llm_deploy.config import normalize_models, ProjectPaths
-        from local_llm_deploy.backends.builders import build_service
+        from js_mesh.config import normalize_models, ProjectPaths
+        from js_mesh.backends.builders import build_service
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             spec = normalize_models({'tts': {'type': 'tts', 'repo_id': 'example/model',
                     'default_port': 8008, 'runtime': {'python': '.venv-tts/bin/python'}}})['tts']
             plan = build_service(spec, ProjectPaths(root), env={}, validate=False)
-            self.assertEqual(plan.argv[:3], (str(root.resolve() / '.venv-tts/bin/python'), '-m', 'local_llm_deploy.services.tts'))
+            self.assertEqual(plan.argv[:3], (str(root.resolve() / '.venv-tts/bin/python'), '-m', 'js_mesh.services.tts'))
             self.assertEqual(plan.port, 8008)
             self.assertEqual(plan.env["HF_HUB_OFFLINE"], "1")

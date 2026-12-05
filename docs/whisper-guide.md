@@ -1,6 +1,6 @@
 # Whisper ASR
 
-服务使用 `mlx-whisper`，源码位于 `src/local_llm_deploy/services/whisper.py`。当前已安装版本的 Python 3.14 / Apple Silicon 约束见 `constraints/whisper-macos-py314.txt`；重建结果见 [验证记录](validation.md)。
+服务使用 `mlx-whisper`，源码位于 `src/js_mesh/services/whisper.py`。当前已安装版本的 Python 3.14 / Apple Silicon 约束见 `constraints/whisper-macos-py314.txt`；重建结果见 [验证记录](validation.md)。
 
 ## 安装、下载与启动
 

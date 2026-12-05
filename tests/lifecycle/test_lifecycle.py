@@ -13,12 +13,12 @@ import time
 import unittest
 from unittest.mock import patch
 
-from local_llm_deploy.config import ConfigError, ProjectPaths, normalize_models
-from local_llm_deploy.lifecycle import process
-from local_llm_deploy.lifecycle.launchd import plist_data
-from local_llm_deploy.lifecycle.manager import instance_lock, start_service, stop_service
-from local_llm_deploy.lifecycle.observe import health_ready, observe_instances, process_identity, publish_pid, read_pid, write_pid
-from local_llm_deploy.lifecycle.types import LifecycleError, ProcessIdentity, ServiceSpec
+from js_mesh.config import ConfigError, ProjectPaths, normalize_models
+from js_mesh.lifecycle import process
+from js_mesh.lifecycle.launchd import plist_data
+from js_mesh.lifecycle.manager import instance_lock, start_service, stop_service
+from js_mesh.lifecycle.observe import health_ready, observe_instances, process_identity, publish_pid, read_pid, write_pid
+from js_mesh.lifecycle.types import LifecycleError, ProcessIdentity, ServiceSpec
 
 
 FAKE_SERVER = '''import http.server, os, sys, time
@@ -88,7 +88,7 @@ class LifecycleTests(unittest.TestCase):
             listener.bind(("127.0.0.1", 0)); listener.listen()
             port = listener.getsockname()[1]
             spec = replace(self.spec, port=port, argv=self.spec.argv[:-1] + (str(port),))
-            with patch("local_llm_deploy.lifecycle.manager.process.spawn") as spawn:
+            with patch("js_mesh.lifecycle.manager.process.spawn") as spawn:
                 with self.assertRaisesRegex(LifecycleError, "未终止任何进程"):
                     start_service(spec, self.paths, models={})
                 spawn.assert_not_called()
@@ -121,7 +121,7 @@ class LifecycleTests(unittest.TestCase):
         real_spawn = process.spawn
         def capture(service):
             child = real_spawn(service); spawned.append(child); return child
-        with patch("local_llm_deploy.lifecycle.manager.process.spawn", side_effect=capture):
+        with patch("js_mesh.lifecycle.manager.process.spawn", side_effect=capture):
             with self.assertRaisesRegex(LifecycleError, "超时"):
                 start_service(spec, self.paths, models={})
         self.assertFalse(spec.pid_path.exists())
@@ -140,7 +140,7 @@ class LifecycleTests(unittest.TestCase):
         write_pid(record, old.pid, 9000, "test", identity=old)
         before = {p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in self.paths.run.iterdir()}
         replacement = ProcessIdentity(old.pid, "new-start", "new-hash", "/unrelated")
-        with patch("local_llm_deploy.lifecycle.observe.process_identity", return_value=replacement):
+        with patch("js_mesh.lifecycle.observe.process_identity", return_value=replacement):
             observation = observe_instances(self.paths, {})["test"]
             self.assertIsNone(observation.pid)
             self.assertEqual(observation.observed_pid, old.pid)
@@ -153,7 +153,7 @@ class LifecycleTests(unittest.TestCase):
         old = ProcessIdentity(424242, "old", "old-hash", "old")
         write_pid(self.spec.pid_path, old.pid, self.spec.port, "test", identity=old)
         replacement = ProcessIdentity(old.pid, "new", "new-hash", "/unrelated")
-        with patch("local_llm_deploy.lifecycle.observe.process_identity", return_value=replacement), patch("os.kill") as kill:
+        with patch("js_mesh.lifecycle.observe.process_identity", return_value=replacement), patch("os.kill") as kill:
             self.assertFalse(stop_service(self.paths, "test", models={}))
             kill.assert_not_called()
 
@@ -162,9 +162,9 @@ class LifecycleTests(unittest.TestCase):
         (self.paths.run / "embed.pid").write_text("424242\n8004\nembed-alias\n")
         models = normalize_models({"embed": {"type": "embedding", "repo_id": "x/y", "alias": "embed-alias"}})
         valid = ProcessIdentity(424242, "now", "hash", f"/python {self.paths.root}/serve_embedding.py --model-name embed --port 8004")
-        with patch("local_llm_deploy.lifecycle.observe.process_identity", return_value=valid):
+        with patch("js_mesh.lifecycle.observe.process_identity", return_value=valid):
             self.assertEqual(observe_instances(self.paths, models)["embed"].status, "running")
-        with patch("local_llm_deploy.lifecycle.observe.process_identity", return_value=replace(valid, command=valid.command.replace("--model-name embed", "--model-name embed-other"))):
+        with patch("js_mesh.lifecycle.observe.process_identity", return_value=replace(valid, command=valid.command.replace("--model-name embed", "--model-name embed-other"))):
             self.assertEqual(observe_instances(self.paths, models)["embed"].status, "stale")
 
     def test_same_instance_operations_are_mutually_exclusive(self):
@@ -174,23 +174,23 @@ class LifecycleTests(unittest.TestCase):
                     self.fail("lock was not held")
 
     def test_plist_preserves_argv_environment_and_policies(self):
-        from local_llm_deploy.lifecycle.runner import decode_spec, PAYLOAD_ENV
-        spec = replace(self.spec, label="com.local-llm-deploy.test", management="launchd", run_at_load=True,
+        from js_mesh.lifecycle.runner import decode_spec, PAYLOAD_ENV
+        spec = replace(self.spec, label="com.js-mesh.test", management="launchd", run_at_load=True,
                        keep_alive={"SuccessfulExit": False}, env={"MODEL": "model with spaces"})
         data = plist_data(spec)
         restored = decode_spec(data["EnvironmentVariables"][PAYLOAD_ENV])
         self.assertEqual(restored.argv, spec.argv)
         self.assertEqual(restored.model_path, spec.model_path)
         self.assertTrue("__service-runner" in data["ProgramArguments"] or
-                        data["ProgramArguments"][1:] == ["-m", "local_llm_deploy.lifecycle.runner"])
+                        data["ProgramArguments"][1:] == ["-m", "js_mesh.lifecycle.runner"])
         self.assertEqual(data["EnvironmentVariables"]["MODEL"], "model with spaces")
         self.assertTrue(data["RunAtLoad"])
         self.assertEqual(data["KeepAlive"], {"SuccessfulExit": False})
 
     def test_launchd_install_and_uninstall_refuse_another_checkout(self):
-        from local_llm_deploy.lifecycle import launchd
-        from local_llm_deploy.lifecycle.runner import decode_spec, PAYLOAD_ENV
-        spec = replace(self.spec, label="com.local-llm-deploy.test", api_key="test-secret", management="launchd")
+        from js_mesh.lifecycle import launchd
+        from js_mesh.lifecycle.runner import decode_spec, PAYLOAD_ENV
+        spec = replace(self.spec, label="com.js-mesh.test", api_key="test-secret", management="launchd")
         home = self.paths.root / "test-home"
         with patch.object(launchd, "require_macos"), patch.object(launchd, "loaded", return_value=False):
             path = launchd.install(spec, home=home)
@@ -208,10 +208,10 @@ class LifecycleTests(unittest.TestCase):
             self.assertFalse(path.exists())
 
     def test_launchd_owner_is_project_root_even_with_external_working_directory(self):
-        from local_llm_deploy.lifecycle import launchd
+        from js_mesh.lifecycle import launchd
         external = self.paths.root / "external-engine"
-        spec = replace(self.spec, label="com.local-llm-deploy.ds4-test", cwd=external,
-                       env={"LOCAL_LLM_ROOT": str(self.paths.root)}, management="launchd")
+        spec = replace(self.spec, label="com.js-mesh.ds4-test", cwd=external,
+                       env={"JS_MESH_ROOT": str(self.paths.root)}, management="launchd")
         home = self.paths.root / "test-home"
         with patch.object(launchd, "require_macos"), patch.object(launchd, "loaded", return_value=False):
             path = launchd.install(spec, home=home)
@@ -238,7 +238,7 @@ class LifecycleTests(unittest.TestCase):
 
     def test_listener_must_belong_to_started_pid(self):
         spec = replace(self.spec, ready_timeout=0.2)
-        with patch("local_llm_deploy.lifecycle.manager.process.owns_listener", return_value=False):
+        with patch("js_mesh.lifecycle.manager.process.owns_listener", return_value=False):
             with self.assertRaisesRegex(LifecycleError, "超时"):
                 start_service(spec, self.paths, models={})
         self.assertFalse(spec.pid_path.exists())
@@ -246,9 +246,9 @@ class LifecycleTests(unittest.TestCase):
     def test_foreground_forwards_termination_and_removes_record(self):
         code = '''from pathlib import Path
 import sys
-from local_llm_deploy.config import ProjectPaths
-from local_llm_deploy.lifecycle.types import ServiceSpec
-from local_llm_deploy.lifecycle.manager import foreground_service
+from js_mesh.config import ProjectPaths
+from js_mesh.lifecycle.types import ServiceSpec
+from js_mesh.lifecycle.manager import foreground_service
 p=ProjectPaths(Path(sys.argv[1])); port=int(sys.argv[2])
 s=ServiceSpec("test","test",(sys.executable,str(p.root/"fake_backend.py"),str(port)),p.root,{},"127.0.0.1",port,p.logs/"test.log",p.run/"test.pid",ready_timeout=3)
 raise SystemExit(foreground_service(s,p,models={}))
@@ -272,7 +272,7 @@ raise SystemExit(foreground_service(s,p,models={}))
             wrapper.stderr.close()
 
     def test_direct_service_installation_record_blocks_shared_weight_deletion(self):
-        from local_llm_deploy.artifacts.inventory import remove_installations
+        from js_mesh.artifacts.inventory import remove_installations
         raw = {"chat": {"repo_id": "x/chat", "default_quant": "Q4", "quants": {"Q4": {}}}}
         self.paths.registry.write_text(json.dumps(raw))
         target = self.paths.models / "x-chat/Q4"
@@ -287,10 +287,10 @@ raise SystemExit(foreground_service(s,p,models={}))
     def test_process_stop_ignores_other_checkout_launchd_with_same_key(self):
         identity = start_service(self.spec, self.paths, models={})
         # The same service key/label may already be used in another checkout.
-        with patch("local_llm_deploy.lifecycle.manager.launchd.loaded", return_value=True) as loaded, \
-             patch("local_llm_deploy.lifecycle.manager.launchd.stop") as bootout:
+        with patch("js_mesh.lifecycle.manager.launchd.loaded", return_value=True) as loaded, \
+             patch("js_mesh.lifecycle.manager.launchd.stop") as bootout:
             self.assertTrue(stop_service(self.paths, "test", models={},
-                                         label="com.local-llm-deploy.test", timeout=0.3))
+                                         label="com.js-mesh.test", timeout=0.3))
             loaded.assert_not_called()
             bootout.assert_not_called()
         self.assertIsNone(process_identity(identity.pid))

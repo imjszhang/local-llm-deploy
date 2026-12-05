@@ -14,11 +14,11 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from local_llm_deploy.config import ProjectPaths, normalize_models
-from local_llm_deploy.gateway.app import GatewayContext, create_server
-from local_llm_deploy.gateway.discovery import Backend, Discovery
-from local_llm_deploy.gateway.monitor_api import CollectionError, MonitorAPI, collect_system, fetch_metadata
-from local_llm_deploy.gateway.settings import GatewaySettings
+from js_mesh.config import ProjectPaths, normalize_models
+from js_mesh.gateway.app import GatewayContext, create_server
+from js_mesh.gateway.discovery import Backend, Discovery
+from js_mesh.gateway.monitor_api import CollectionError, MonitorAPI, collect_system, fetch_metadata
+from js_mesh.gateway.settings import GatewaySettings
 
 SYSTEM = {'cpu': {'user': 0, 'sys': 3, 'idle': 97},
           'memory': {'total_gb': 64, 'used_gb': 12, 'free_gb': 52, 'wired_gb': 2, 'cache_gb': 8}, 'load_avg': [1, 2, 3]}
@@ -155,7 +155,7 @@ class MonitorContractTests(MonitorFixture):
         self.assertEqual(data['system']['cpu']['user'], 0)
 
     def test_snapshot_lists_proxy_services_outside_models(self):
-        from local_llm_deploy.config import normalize_proxy
+        from js_mesh.config import normalize_proxy
         spec = normalize_proxy('tool', {
             'type': 'proxy', 'alias': 'Service Tool', 'upstream': 'http://192.168.0.20:8188',
             'health_path': '/system_stats',
@@ -271,10 +271,10 @@ class MonitorContractTests(MonitorFixture):
         self.assertIsNone(rows['extra-latest']['loaded'])
 
     def test_system_collection_failure_does_not_reuse_legacy_healthy_defaults(self):
-        with patch('local_llm_deploy.gateway.monitoring.subprocess.run', return_value=SimpleNamespace(returncode=1, stdout='')):
+        with patch('js_mesh.gateway.monitoring.subprocess.run', return_value=SimpleNamespace(returncode=1, stdout='')):
             with self.assertRaises(ValueError):
                 collect_system()
-        with patch('local_llm_deploy.gateway.monitoring.subprocess.run', return_value=SimpleNamespace(returncode=0, stdout='invalid top output')):
+        with patch('js_mesh.gateway.monitoring.subprocess.run', return_value=SimpleNamespace(returncode=0, stdout='invalid top output')):
             with self.assertRaises(ValueError):
                 collect_system()
 

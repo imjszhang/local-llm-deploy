@@ -6,7 +6,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import bootstrap
 bootstrap.activate()
-from local_llm_deploy.git_service.install import main
+from js_mesh.git_service.install import main
 
 if __name__ == "__main__":
     raise SystemExit(main(["install", *sys.argv[1:]]))

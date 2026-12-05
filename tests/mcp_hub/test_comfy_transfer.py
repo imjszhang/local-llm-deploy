@@ -9,9 +9,9 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from local_llm_deploy.config import ProjectPaths
-from local_llm_deploy.mcp_hub.comfy import ComfyBridge, ComfyService, build_comfy_server, bridge_environment
-from local_llm_deploy.mcp_hub.state import HubState
+from js_mesh.config import ProjectPaths
+from js_mesh.mcp_hub.comfy import ComfyBridge, ComfyService, build_comfy_server, bridge_environment
+from js_mesh.mcp_hub.state import HubState
 
 try:
     import fastmcp

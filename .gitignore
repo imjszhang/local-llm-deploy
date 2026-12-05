@@ -9,7 +9,7 @@ dist/
 .ruff_cache/
 __pycache__/
 *.pyc
-node_modules/
+node_modules
 frontend/test-results/
 frontend/playwright-report/
 frontend/coverage/

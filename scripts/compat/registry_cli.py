@@ -2,7 +2,7 @@
 """Compatibility entrypoint; implementation lives in the installed package."""
 from _bootstrap import activate
 activate()
-from local_llm_deploy.registry import main
+from js_mesh.registry import main
 
 if __name__ == "__main__":
     raise SystemExit(main())

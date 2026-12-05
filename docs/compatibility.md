@@ -6,7 +6,7 @@
 
 2026-09-13 根目录精简后，13 个手动入口迁至 `scripts/compat/`，旧根路径不再提供；保留的是参数与执行行为。根目录依赖转发文件和 `DEPLOY.md` 也已移除。完整对应关系见 [旧命令迁移](../scripts/compat/README.md) 与 [依赖入口](../requirements/README.md)。`manage.sh`、Python 服务入口和已有 `scripts/start-*.sh` 路径保持不变。
 
-根目录统一入口、服务入口及 `scripts/compat/` 中的旧手动命令均可从其他工作目录调用；`bootstrap.py` 确定本 checkout，包也支持安装后通过 `local-llm` 或 `python -m local_llm_deploy` 使用。指定部署目录使用全局 `--project-root PATH`，或环境变量 `LOCAL_LLM_ROOT`。
+根目录统一入口、服务入口及 `scripts/compat/` 中的旧手动命令均可从其他工作目录调用；`bootstrap.py` 确定本 checkout，包也支持安装后通过 `js-mesh` 或 `python -m js_mesh` 使用。指定部署目录使用全局 `--project-root PATH`，或环境变量 `JS_MESH_ROOT`。
 
 核心支持 Python 3.9 及以上。editable 安装需要支持 PEP 660 的 pip；建议 pip >=23，本轮现有 Python 3.9 环境的维护安装使用 pip 25.3 验证。旧 pip 21 不能作为 editable 安装兼容基线；pip 升级是显式维护步骤，不在普通命令中自动执行。
 
@@ -36,7 +36,7 @@
 
 | 输入 | 生效范围 |
 | --- | --- |
-| `LOCAL_LLM_ROOT` / `--project-root` | 配置、静态资源、密钥、日志、运行目录的共同根目录 |
+| `JS_MESH_ROOT` / `--project-root` | 配置、静态资源、密钥、日志、运行目录的共同根目录 |
 | `CPP_DIR` / `--cpp-dir` | 显式覆盖 llama.cpp 引擎目录；未指定时使用模型配置的引擎档案 |
 | `MODEL_DIR` / `--model-dir` | 覆盖安装选择；CLI 把已解析结果传给子进程，子进程不会重新任选安装 |
 | `PORT` / `HOST` 及 Jina、Whisper 服务变量 | 覆盖监听设置；CLI 的显式参数优先 |
@@ -44,7 +44,7 @@
 | `.api-key` | 未显式覆盖时的本地后端密钥，以及网关模型 API 的 Bearer Key 来源 |
 | `.hf-env` | 仅下载工具读取的字面配置；不作为 Shell 执行，已导出的环境变量优先 |
 
-直接运行辅助 Python 服务还接受 `JINA_EMBED_*`、`JINA_RERANK_*` 或 `WHISPER_*` 的 `MODEL_NAME`、`MODEL_DIR`、`HOST`、`PORT`；Jina 继续接受通用 `JINA_*`。生命周期内部的 `LOCAL_LLM_MODEL_DIR` 是已经选择好的安装，不是第二份安装记录。
+直接运行辅助 Python 服务还接受 `JINA_EMBED_*`、`JINA_RERANK_*` 或 `WHISPER_*` 的 `MODEL_NAME`、`MODEL_DIR`、`HOST`、`PORT`；Jina 继续接受通用 `JINA_*`。生命周期内部的 `JS_MESH_MODEL_DIR` 是已经选择好的安装，不是第二份安装记录。
 
 路径解析保留一层嵌套 GGUF 布局，显式模型目录和配置中的安装位置优先。登记了多个候选安装时必须通过 `--model-dir` 选择，不能依赖目录枚举顺序。manifest 与注册表原子更新并加锁；`models/` 根目录、越界符号链接目标以及仍被使用的权重不可删除，`--force` 不绕过这些约束。
 
@@ -116,7 +116,7 @@ Rerank 保留 query/documents/top_n、可选 document/embedding 字段以及原�
 
 Whisper 以二进制解析 multipart，音频写入临时文件后调用模型，成功和失败都删除临时文件。`text` 返回 UTF-8 文本，`json` 返回 text 字段，`verbose_json` 保留 task/language/duration/text/segments；ASR 推理锁继续生效。
 
-`tools/ffmpeg` 入口和可执行权限保留，原仓库中的平台二进制改为小型 launcher，使用当前 Whisper 环境里固定依赖 `imageio-ffmpeg` 提供的可执行文件。Whisper 在 warmup 前设置 `LOCAL_LLM_FFMPEG_PYTHON=sys.executable`，因此替换环境或 `runtime.python` 会使用对应环境的 FFmpeg；launcher 通过 exec 保留所有参数和信号，不依赖用户主目录。独立调用 launcher 时默认选择项目的 `.venv-whisper`，也可显式设置该解释器变量。
+`tools/ffmpeg` 入口和可执行权限保留，原仓库中的平台二进制改为小型 launcher，使用当前 Whisper 环境里固定依赖 `imageio-ffmpeg` 提供的可执行文件。Whisper 在 warmup 前设置 `JS_MESH_FFMPEG_PYTHON=sys.executable`，因此替换环境或 `runtime.python` 会使用对应环境的 FFmpeg；launcher 通过 exec 保留所有参数和信号，不依赖用户主目录。独立调用 launcher 时默认选择项目的 `.venv-whisper`，也可显式设置该解释器变量。
 
 非法字段现在返回可恢复的 400：JSON 必须为对象；dimensions/top_n 必须是正整数（继续接受整数字符串），不能为布尔值或被截断的小数；documents/input 数组必须包含字符串；布尔选项必须为 JSON 布尔值。Embedding dimensions 不能超过模型宽度，当前仅支持 `encoding_format: "float"`。Whisper task 限定 transcribe/translate，response_format 限定上述三种，不再把不支持的格式静默当 JSON。
 

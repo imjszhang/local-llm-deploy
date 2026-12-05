@@ -31,7 +31,7 @@
 旧版网关的 5 个保留契约也可复跑：设置下面的精确 commit 时，测试从本仓库提取旧入口到临时目录并注入假注册表、假后端和假知识库；未设置时相同断言测试新包。旧版基线 5 项通过。
 
 ```bash
-LOCAL_LLM_TEST_BASELINE_COMMIT=ecfe929c68ffc7b3b4f9d0e02dfaa2573f573e03 \
+JS_MESH_TEST_BASELINE_COMMIT=ecfe929c68ffc7b3b4f9d0e02dfaa2573f573e03 \
   .venv-test/bin/python -m unittest discover -s tests/gateway -t . -p test_gateway_contract.py -v
 ```
 
@@ -106,7 +106,7 @@ LOCAL_LLM_TEST_BASELINE_COMMIT=ecfe929c68ffc7b3b4f9d0e02dfaa2573f573e03 \
 专用测试通过 UUID label 创建并清理测试 LaunchAgent，验证 bootstrap/RunAtLoad、ready、SIGKILL 后 KeepAlive 恢复、旧包装入口、安全停止和卸载；覆盖没有 PID 文件时的自动启动，以及持删除锁时禁止开始模型加载/发布 PID。源码入口与已安装 wheel 的模块入口均通过。它等价验证本进程可触发的 launchd 行为，但没有让用户注销或重启机器。
 
 ```bash
-LOCAL_LLM_TEST_LAUNCHD=1 .venv-test/bin/python -m unittest discover \
+JS_MESH_TEST_LAUNCHD=1 .venv-test/bin/python -m unittest discover \
   -s tests/lifecycle -t . -p test_launchd_smoke.py -v
 ```
 

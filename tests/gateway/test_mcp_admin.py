@@ -11,11 +11,11 @@ import time
 from types import SimpleNamespace
 import unittest
 
-from local_llm_deploy.config import ProjectPaths
-from local_llm_deploy.gateway.app import GatewayContext, create_server
-from local_llm_deploy.gateway.mcp_admin import MAX_BODY_BYTES, MCPAdminAPI
-from local_llm_deploy.mcp_hub.config import HubConfigStore
-from local_llm_deploy.mcp_hub.state import HubState
+from js_mesh.config import ProjectPaths
+from js_mesh.gateway.app import GatewayContext, create_server
+from js_mesh.gateway.mcp_admin import MAX_BODY_BYTES, MCPAdminAPI
+from js_mesh.mcp_hub.config import HubConfigStore
+from js_mesh.mcp_hub.state import HubState
 
 
 class Controller:

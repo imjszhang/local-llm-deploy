@@ -10,9 +10,9 @@ import threading
 import unittest
 from unittest.mock import patch
 
-from local_llm_deploy.config import ProjectPaths
-from local_llm_deploy.gateway.app import GatewayContext, create_server
-from local_llm_deploy.gateway.chat_store import MAX_BYTES
+from js_mesh.config import ProjectPaths
+from js_mesh.gateway.app import GatewayContext, create_server
+from js_mesh.gateway.chat_store import MAX_BYTES
 from tests.gateway.test_chat_store import session
 
 

@@ -13,8 +13,8 @@ import threading
 import unittest
 from unittest.mock import patch
 
-from local_llm_deploy.config import ProjectPaths
-from local_llm_deploy.gateway.app import GatewayContext, create_server
+from js_mesh.config import ProjectPaths
+from js_mesh.gateway.app import GatewayContext, create_server
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -48,7 +48,7 @@ class MonitorStaticTests(unittest.TestCase):
         cls.addClassCleanup(cls.tmp.cleanup)
         cls.paths = ProjectPaths(Path(cls.tmp.name))
         # Copy the real committed publication, never substitute fixture HTML.
-        publication = Path(os.environ.get('LOCAL_LLM_TEST_STATIC_DIR', str(PROJECT_ROOT / 'static')))
+        publication = Path(os.environ.get('JS_MESH_TEST_STATIC_DIR', str(PROJECT_ROOT / 'static')))
         shutil.copytree(publication, cls.paths.static)
         if not (cls.paths.static / 'index.html').is_file():
             shutil.copy2(PROJECT_ROOT / 'static' / 'index.html', cls.paths.static / 'index.html')
@@ -139,7 +139,7 @@ class MonitorStaticTests(unittest.TestCase):
         self.assertNotIn('immutable', headers.get('Cache-Control', ''))
 
     def test_monitor_app_serves_console_and_legacy_url_redirects(self):
-        from local_llm_deploy.config import normalize_app
+        from js_mesh.config import normalize_app
         previous = self.context.apps
         spec = normalize_app('monitor', {
             'type': 'app', 'kind': 'monitor', 'alias': '运行监控', 'prefix': '/monitor',
@@ -162,7 +162,7 @@ class MonitorStaticTests(unittest.TestCase):
             self.context.apps = previous
 
     def test_agents_app_uses_the_same_entry_and_console_session(self):
-        from local_llm_deploy.config import normalize_app
+        from js_mesh.config import normalize_app
         previous = self.context.apps
         spec = normalize_app('agents', {
             'type': 'app', 'kind': 'agents', 'alias': 'AI 探员总部', 'prefix': '/agents',

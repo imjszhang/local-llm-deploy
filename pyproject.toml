@@ -3,9 +3,9 @@ requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "local-llm-deploy"
+name = "js-mesh"
 version = "0.2.0"
-description = "Local model lifecycle management and inference gateway"
+description = "Personal AI workspace for models, tools, applications, Git and devices"
 requires-python = ">=3.9"
 dependencies = []
 
@@ -19,7 +19,8 @@ mcp-hub = ["fastmcp==4.2.0"]
 dev = ["ruff>=0.9"]
 
 [project.scripts]
-local-llm = "local_llm_deploy.cli:main"
+js-mesh = "js_mesh.cli:main"
+local-llm = "js_mesh.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

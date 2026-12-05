@@ -10,14 +10,14 @@ try:
     import httpx2
     from fastmcp import Client
     from fastmcp.client.transports import StreamableHttpTransport
-    from local_llm_deploy.mcp_hub.server import HubRuntime
-    from local_llm_deploy.mcp_hub.comfy import ComfyService, READ_TOOLS, WRITE_TOOLS
+    from js_mesh.mcp_hub.server import HubRuntime
+    from js_mesh.mcp_hub.comfy import ComfyService, READ_TOOLS, WRITE_TOOLS
     SDK_AVAILABLE = True
 except ImportError:
     SDK_AVAILABLE = False
 
-from local_llm_deploy.config import ProjectPaths
-from local_llm_deploy.mcp_hub.config import default_config
+from js_mesh.config import ProjectPaths
+from js_mesh.mcp_hub.config import default_config
 
 
 class FakeBridge:

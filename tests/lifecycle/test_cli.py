@@ -12,10 +12,10 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from local_llm_deploy.backends.builders import build_gateway, build_service
-from local_llm_deploy.cli import main
-from local_llm_deploy.config import ProjectPaths, normalize_models
-from local_llm_deploy.lifecycle.types import LifecycleError
+from js_mesh.backends.builders import build_gateway, build_service
+from js_mesh.cli import main
+from js_mesh.config import ProjectPaths, normalize_models
+from js_mesh.lifecycle.types import LifecycleError
 
 
 class CliTests(unittest.TestCase):
@@ -51,13 +51,13 @@ class CliTests(unittest.TestCase):
         spec = build_service(self.models["second-embed"], self.paths, options, env={}, validate=False)
         self.assertIn("second-embed", spec.argv)
         self.assertNotIn("jina-embed", spec.argv)
-        self.assertEqual(spec.label, "com.local-llm-deploy.model.second-embed")
+        self.assertEqual(spec.label, "com.js-mesh.model.second-embed")
         self.assertEqual(spec.port, 8029)
         self.assertTrue(spec.run_at_load)
 
     def test_gateway_launchd_preserves_all_effective_gateway_settings(self):
-        from local_llm_deploy.gateway.settings import GatewaySettings
-        from local_llm_deploy.lifecycle.launchd import plist_data
+        from js_mesh.gateway.settings import GatewaySettings
+        from js_mesh.lifecycle.launchd import plist_data
         env = {
             "API_PROXY_TIMEOUT": "79", "BACKEND_CONNECT_TIMEOUT": "2", "MONITOR_PROXY_TIMEOUT": "4",
             "QUEUE_KEEPALIVE_SEC": "2", "QUEUE_TIMEOUT": "73", "MAX_QUEUE_DEPTH": "19",
@@ -76,7 +76,7 @@ class CliTests(unittest.TestCase):
         self.assertEqual(GatewaySettings.from_env(launched_env), GatewaySettings.from_env(env))
         self.assertNotIn("UNRELATED_SECRET", launched_env)
         self.assertNotIn("GATEWAY_UNRECOGNIZED_SECRET", launched_env)
-        self.assertEqual(launched_env["LOCAL_LLM_ROOT"], str(self.paths.root))
+        self.assertEqual(launched_env["JS_MESH_ROOT"], str(self.paths.root))
         alias_spec = build_gateway(self.paths, env={"MAX_GLOBAL_CONCURRENT": "6"}, validate=False)
         self.assertEqual(GatewaySettings.from_env(alias_spec.env).chat_concurrent, 6)
 
@@ -117,7 +117,7 @@ class CliTests(unittest.TestCase):
         code, _, err = self.invoke("start", "external", "--dry-run")
         self.assertEqual(code, 1)
         self.assertIn("外部", err)
-        with patch("local_llm_deploy.cli.stop_service", return_value=False) as stop:
+        with patch("js_mesh.cli.stop_service", return_value=False) as stop:
             code, _, err = self.invoke("stop", "--all")
             self.assertEqual(code, 0, err)
             self.assertEqual({call.args[1] for call in stop.call_args_list}, {"second-embed", "chat"})
@@ -185,7 +185,7 @@ class CliTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[2]
         result = subprocess.run([str(root / "manage.sh"), "help"], cwd=self.paths.root,
                                 capture_output=True, text=True, timeout=10,
-                                env={**os.environ, "LOCAL_LLM_PYTHON": sys.executable})
+                                env={**os.environ, "JS_MESH_PYTHON": sys.executable})
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("project-root", result.stdout)
 

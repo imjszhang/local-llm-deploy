@@ -10,10 +10,10 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
-from local_llm_deploy.config import ProjectPaths
-from local_llm_deploy.gateway.guide import build_guide, render_guide
-from local_llm_deploy.gateway.mcp_guide import MCPGuide
-from local_llm_deploy.mcp_hub.config import HubConfigStore, default_config
+from js_mesh.config import ProjectPaths
+from js_mesh.gateway.guide import build_guide, render_guide
+from js_mesh.gateway.mcp_guide import MCPGuide
+from js_mesh.mcp_hub.config import HubConfigStore, default_config
 
 
 class MCPGuideTests(unittest.TestCase):
@@ -199,7 +199,7 @@ class MCPGuideTests(unittest.TestCase):
         connection.getresponse.return_value.status = 200
         connection.getresponse.return_value.read.return_value = json.dumps(self.live).encode()
         guide = MCPGuide(self.paths, controller=self.controller)
-        with patch('local_llm_deploy.gateway.mcp_guide.http.client.HTTPConnection', return_value=connection) as factory:
+        with patch('js_mesh.gateway.mcp_guide.http.client.HTTPConnection', return_value=connection) as factory:
             hub = guide.snapshot('attacker.example:12345')
         factory.assert_called_once_with('127.0.0.1', 8899, timeout=1)
         connection.request.assert_called_once_with('GET', '/internal/status', headers={
@@ -217,7 +217,7 @@ class MCPGuideTests(unittest.TestCase):
                 connection = Mock()
                 connection.getresponse.return_value.status = response_status
                 connection.getresponse.return_value.read.return_value = data
-                with patch('local_llm_deploy.gateway.mcp_guide.http.client.HTTPConnection', return_value=connection):
+                with patch('js_mesh.gateway.mcp_guide.http.client.HTTPConnection', return_value=connection):
                     hub = guide.snapshot('hub.example')
                 self.assertFalse(hub['available'])
                 connection.request.assert_called_once()

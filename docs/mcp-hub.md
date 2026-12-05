@@ -97,7 +97,7 @@ python3.14 -m venv .venv-mcp-hub
 ./manage.sh daemon mcp-hub uninstall
 ```
 
-`daemon install` 只准备后台服务配置，随后用 `start` 启动。实例键为 `mcp-hub`，LaunchAgent 名称为 `com.local-llm-deploy.mcp-hub`。Hub 使用独立启停命令，不随模型的 `stop --all` 停止。
+`daemon install` 只准备后台服务配置，随后用 `start` 启动。实例键为 `mcp-hub`，LaunchAgent 名称为 `com.js-mesh.mcp-hub`。Hub 使用独立启停命令，不随模型的 `stop --all` 停止。
 
 本地数据位置：
 

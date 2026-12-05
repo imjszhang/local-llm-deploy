@@ -3,9 +3,9 @@ import hashlib
 import uuid
 import unittest
 
-from local_llm_deploy.gateway.device_install import install, prepare
-from local_llm_deploy.gateway.js_video_devices import manifest_hash
-from local_llm_deploy.gateway.pkm_devices import PkmStore
+from js_mesh.gateway.device_install import install, prepare
+from js_mesh.gateway.js_video_devices import manifest_hash
+from js_mesh.gateway.pkm_devices import PkmStore
 from tests.gateway import test_native_device_gateways as support
 
 

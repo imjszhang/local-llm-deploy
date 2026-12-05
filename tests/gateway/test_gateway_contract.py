@@ -63,13 +63,13 @@ class GatewayContractTests(unittest.TestCase):
         self.gateway = self.make_gateway()
 
     def make_gateway(self):
-        baseline = os.environ.get('LOCAL_LLM_TEST_BASELINE_COMMIT')
+        baseline = os.environ.get('JS_MESH_TEST_BASELINE_COMMIT')
         if baseline:
             return self.make_baseline_gateway(baseline)
-        from local_llm_deploy.config import ProjectPaths, normalize_models
-        from local_llm_deploy.gateway.app import GatewayContext, create_server
-        from local_llm_deploy.gateway.discovery import Backend
-        from local_llm_deploy.gateway.settings import GatewaySettings
+        from js_mesh.config import ProjectPaths, normalize_models
+        from js_mesh.gateway.app import GatewayContext, create_server
+        from js_mesh.gateway.discovery import Backend
+        from js_mesh.gateway.settings import GatewaySettings
         specs = normalize_models(self.config)
         models = {k: Backend(k, v['model'], f'http://127.0.0.1:{self.port}',
                              specs[k].capabilities, specs[k].backend)
@@ -91,7 +91,7 @@ class GatewayContractTests(unittest.TestCase):
     def make_baseline_gateway(self, revision):
         """Opt-in comparison of identical contracts against this repo's old source."""
         if not re.fullmatch(r'[0-9a-f]{40}', revision):
-            raise ValueError('LOCAL_LLM_TEST_BASELINE_COMMIT must be a full commit')
+            raise ValueError('JS_MESH_TEST_BASELINE_COMMIT must be a full commit')
         repository = Path(__file__).resolve().parents[2]
         source = subprocess.check_output(['git', '-C', str(repository), 'show', revision + ':serve-ui.py'])
         filename = self.root / 'baseline_gateway.py'

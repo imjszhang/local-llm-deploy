@@ -62,13 +62,13 @@
 
 | 服务 | label | 原有策略 |
 | --- | --- | --- |
-| Jina Embedding | `com.local-llm-deploy.jina-embed` | 登录加载；异常退出自动恢复 |
-| Jina Rerank | `com.local-llm-deploy.jina-rerank` | 登录加载；异常退出自动恢复 |
-| Whisper | `com.local-llm-deploy.whisper` | 登录加载；不自动重启 |
-| 网关 | `com.local-llm-deploy.serve-ui` | 登录加载；不自动重启 |
-| DS4 | `com.local-llm-deploy.ds4` | 显式启动；不自动重启 |
+| Jina Embedding | `com.js-mesh.jina-embed` | 登录加载；异常退出自动恢复 |
+| Jina Rerank | `com.js-mesh.jina-rerank` | 登录加载；异常退出自动恢复 |
+| Whisper | `com.js-mesh.whisper` | 登录加载；不自动重启 |
+| 网关 | `com.js-mesh.serve-ui` | 登录加载；不自动重启 |
+| DS4 | `com.js-mesh.ds4` | 显式启动；不自动重启 |
 
-新增同类模型使用 `com.local-llm-deploy.model.<key>`，不会复用 Jina/Whisper 默认实例的 label。`runtime.run_at_load` 与 `runtime.keep_alive` 可显式配置策略。`status` 不重装 plist；已加载服务必须先 stop，才能更新其定义。安装新定义时，已有 plist 保存为同目录 `.plist.bak`。
+新增同类模型使用 `com.js-mesh.model.<key>`，不会复用 Jina/Whisper 默认实例的 label。`runtime.run_at_load` 与 `runtime.keep_alive` 可显式配置策略。`status` 不重装 plist；已加载服务必须先 stop，才能更新其定义。安装新定义时，已有 plist 保存为同目录 `.plist.bak`。
 
 新定义通过通用 Python runner 启动后端，保留原 label、RunAtLoad 和 KeepAlive 策略。runner 在加载前取得安装锁，ready 后才写 PID，因此登录自动启动也遵循删除保护。已安装的旧定义不会自动重写；受控 stop 后再 install/start 才启用新 runner。安装和卸载只接受属于当前项目的 plist；其他 checkout 使用同名 label 时会明确报错。plist 与备份权限为 `0600`。
 

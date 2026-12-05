@@ -49,7 +49,7 @@ fi
 echo "🔧 启动 Gateway..."
 export PYTHONPATH="$PROJECT_ROOT/src"
 
-nohup python3 -m local_llm_deploy.gateway.app \
+nohup python3 -m js_mesh.gateway.app \
     --host 127.0.0.1 \
     --port 8888 \
     > /tmp/gateway-agents.log 2>&1 &

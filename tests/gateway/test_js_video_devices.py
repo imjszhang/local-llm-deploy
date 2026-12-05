@@ -11,8 +11,8 @@ import tempfile
 import unittest
 import uuid
 
-from local_llm_deploy.gateway.js_video_devices import JsVideoStore, canonical_json, manifest_hash, stable_digest
-from local_llm_deploy.gateway.routing import RoutingError
+from js_mesh.gateway.js_video_devices import JsVideoStore, canonical_json, manifest_hash, stable_digest
+from js_mesh.gateway.routing import RoutingError
 
 
 def identity(prefix):

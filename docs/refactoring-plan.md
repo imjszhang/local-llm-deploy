@@ -1,4 +1,4 @@
-# Local LLM Deploy 重构计划
+# JS Mesh 重构计划
 
 日期：2026-09-13。状态：已按本计划实施，验收记录见 [validation.md](validation.md)。常驻服务保留原进程，实际上线切换按 [migration.md](migration.md) 执行。
 
@@ -62,7 +62,7 @@
 ## 4. 建议目录与依赖边界
 
 ```text
-src/local_llm_deploy/
+src/js_mesh/
   cli.py                    # 命令解析、输出与应用编排
   config.py                 # 注册表、环境配置、校验、兼容转换
   domain.py                 # ModelSpec / ModelInstallation；实例观察位于 lifecycle/types.py

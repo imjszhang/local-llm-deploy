@@ -51,7 +51,7 @@ npm run test:e2e
 ```bash
 node scripts/export-static.mjs --target ../work_dir/monitor-validation/candidate-static
 cd ..
-LOCAL_LLM_TEST_STATIC_DIR=work_dir/monitor-validation/candidate-static python -m unittest tests.gateway.test_monitor_static -v
+JS_MESH_TEST_STATIC_DIR=work_dir/monitor-validation/candidate-static python -m unittest tests.gateway.test_monitor_static -v
 ```
 
 ## 发布

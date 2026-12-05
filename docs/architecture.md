@@ -6,7 +6,7 @@
 
 | 路径 | 内容与维护规则 |
 | --- | --- |
-| `src/local_llm_deploy/` | 唯一的业务实现位置，按下文模块边界组织 |
+| `src/js_mesh/` | 唯一的业务实现位置，按下文模块边界组织 |
 | `config/examples/` | 模型、引擎及凭据的可入库样例；真实配置仍在部署根目录 |
 | `requirements/` / `constraints/` | 前者引用 `pyproject.toml` 的 extra，后者记录已验证版本，避免多处声明依赖 |
 | `tests/core/` | 配置、注册表、权重安装与引擎测试 |
@@ -75,7 +75,7 @@
 | `engines.py` | 固定版本构建档案、验证、切换与回退 |
 | `cli.py` | 对外命令、错误呈现、应用编排 |
 
-根目录的 Python 入口及 `scripts/compat/` 都是薄包装，业务实现位于 `src/local_llm_deploy/`。迁后的手动脚本仍可从任意工作目录调用，Python 包装复用根 `bootstrap.py` 激活本 checkout；安装后的 `local-llm` 命令通过 `--project-root` 或 `LOCAL_LLM_ROOT` 指定部署目录。
+根目录的 Python 入口及 `scripts/compat/` 都是薄包装，业务实现位于 `src/js_mesh/`。迁后的手动脚本仍可从任意工作目录调用，Python 包装复用根 `bootstrap.py` 激活本 checkout；安装后的 `js-mesh` 命令通过 `--project-root` 或 `JS_MESH_ROOT` 指定部署目录。
 
 控制台通过 `/monitor-api/v1/` 获取展示数据。有限后台采集器共享缓存；请求处理只读取已发布快照，耗时探测不持有快照锁。发现热缓存立即可读，首次发现的路由请求可有界等待；配置代次防止旧采集覆盖新配置。监控不启动推理、不操作生命周期，也不持有另一套调度状态。详细协议与状态语义见 [监控计划](monitor-ui-plan.md)。
 

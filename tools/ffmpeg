@@ -2,8 +2,8 @@
 # Keep the historical entry path; the pinned Whisper environment owns FFmpeg.
 set -euo pipefail
 PROJECT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-if [[ -n "${LOCAL_LLM_FFMPEG_PYTHON:-}" ]]; then
-    FFMPEG_PYTHON="$LOCAL_LLM_FFMPEG_PYTHON"
+if [[ -n "${JS_MESH_FFMPEG_PYTHON:-${LOCAL_LLM_FFMPEG_PYTHON:-}}" ]]; then
+    FFMPEG_PYTHON="${JS_MESH_FFMPEG_PYTHON:-${LOCAL_LLM_FFMPEG_PYTHON}}"
 elif [[ -x "$PROJECT_DIR/.venv-whisper/bin/python" ]]; then
     FFMPEG_PYTHON="$PROJECT_DIR/.venv-whisper/bin/python"
 else

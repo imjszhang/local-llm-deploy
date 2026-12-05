@@ -11,9 +11,9 @@ import tempfile
 import threading
 import unittest
 
-from local_llm_deploy.config import ProjectPaths
-from local_llm_deploy.gateway.chat_store import ChatStore, MAX_BYTES, MAX_SESSIONS, parse_payload
-from local_llm_deploy.gateway.routing import RoutingError
+from js_mesh.config import ProjectPaths
+from js_mesh.gateway.chat_store import ChatStore, MAX_BYTES, MAX_SESSIONS, parse_payload
+from js_mesh.gateway.routing import RoutingError
 
 
 def session(identifier='session-1'):

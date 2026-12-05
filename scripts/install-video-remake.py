@@ -16,7 +16,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 
-LABEL = "com.local-llm-deploy.video-remake"
+LABEL = "com.js-mesh.video-remake"
 
 
 def request_json(url, *, method="GET", data=None, api_key=None):

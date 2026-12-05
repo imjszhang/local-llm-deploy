@@ -4,8 +4,8 @@ import tempfile
 import threading
 import unittest
 
-from local_llm_deploy.git_agent.client import Agent, AgentError, pair
-from local_llm_deploy.git_service.server import ProjectServer
+from js_mesh.git_agent.client import Agent, AgentError, pair
+from js_mesh.git_service.server import ProjectServer
 
 
 class AgentIntegrationTests(unittest.TestCase):

@@ -91,7 +91,7 @@ const externalApps = computed(() =>
     </button>
     <a class="spatial-mobile-brand" href="#/home">
       <span class="spatial-brand-mark mono" aria-hidden="true">&lt;/&gt;</span>
-      <span>Local LLM</span>
+      <span>JS Mesh</span>
     </a>
     <nav class="spatial-mobile-quick" aria-label="快捷切换">
       <a href="#/home" :aria-current="active === 'home' ? 'page' : undefined">首页</a>
@@ -128,7 +128,7 @@ const externalApps = computed(() =>
       <a class="spatial-brand" href="#/home" @click="mobileOpen = false">
         <span class="spatial-brand-mark mono" aria-hidden="true">&lt;/&gt;</span>
         <span v-if="!collapsed || mobileOpen" class="spatial-brand-copy">
-          <strong>Local LLM</strong>
+          <strong>JS Mesh</strong>
           <small class="mono">STUDIO NODE</small>
         </span>
       </a>

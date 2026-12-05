@@ -21,7 +21,7 @@
 
 ### 安装与旧登记迁移
 
-在 local-llm-deploy 目录执行。先用 `--dry-run` 查看将使用的入口和数据目录：
+在 js-mesh 目录执行。先用 `--dry-run` 查看将使用的入口和数据目录：
 
 ```bash
 python3 scripts/install-device-gateways.py \
@@ -74,7 +74,7 @@ python3 scripts/install-video-remake.py --repo /path/to/video-remake
 脚本会先验证网关认证，安装专用 LaunchAgent，等待健康检查，然后热注册 `/remake/`。
 无需重启网关或任何模型。重复运行相同配置会复用已启动的 job；配置不同或端口被其他进程占用时会停止并提示检查。
 
-LaunchAgent 名为 `com.local-llm-deploy.video-remake`，登录时启动、异常退出时重启。
+LaunchAgent 名为 `com.js-mesh.video-remake`，登录时启动、异常退出时重启。
 应用在 `video-remake` checkout 中运行，不需要构建，也不复制视频。标准输出与错误日志分别在
 `logs/video-remake.stdout.log` 和 `logs/video-remake.stderr.log`。
 
@@ -96,8 +96,8 @@ LaunchAgent 名为 `com.local-llm-deploy.video-remake`，登录时启动、异�
 ## 维护与卸下
 
 ```bash
-launchctl print gui/$(id -u)/com.local-llm-deploy.video-remake
-launchctl kickstart -k gui/$(id -u)/com.local-llm-deploy.video-remake
+launchctl print gui/$(id -u)/com.js-mesh.video-remake
+launchctl kickstart -k gui/$(id -u)/com.js-mesh.video-remake
 ```
 
 修改服务代码后可用第二条命令重启该应用。此 job 独立于模型生命周期，不参加 `manage.sh stop --all`。
@@ -106,8 +106,8 @@ launchctl kickstart -k gui/$(id -u)/com.local-llm-deploy.video-remake
 
 ```bash
 ./manage.sh apps remove video-remake
-launchctl bootout gui/$(id -u)/com.local-llm-deploy.video-remake
-rm ~/Library/LaunchAgents/com.local-llm-deploy.video-remake.plist
+launchctl bootout gui/$(id -u)/com.js-mesh.video-remake
+rm ~/Library/LaunchAgents/com.js-mesh.video-remake.plist
 ```
 
 CLI 删除入口后网关会在下一次注册表刷新时更新。也可以带模型 API Key 调用

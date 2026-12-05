@@ -28,12 +28,12 @@
 
 | 现有实现 | 可复用部分 | 接入工作 |
 | --- | --- | --- |
-| [应用登记](../src/local_llm_deploy/gateway/app_registry.py) | `kind: http`、前缀挂载、首页发现、本地应用配置 | 注册 `/projects/`，保持资源与 API 在挂载路径下可访问 |
-| [应用认证](../src/local_llm_deploy/gateway/mounted_auth.py) | 应用 cookie、同源校验、`signed-v1` 上游认证 | 增加应用级显式登录策略，项目服务验证签名、时间窗和 nonce |
-| [MCP Hub 控制器](../src/local_llm_deploy/mcp_hub/controller.py) | CLI/Web 共用配置和生命周期操作，服务停止时仍可管理 | 建立 Git 服务控制器和网关管理接口 |
-| [生命周期类型](../src/local_llm_deploy/lifecycle/types.py) | `ServiceSpec`、PID、日志、HTTP ready、process/launchd | 为 Git 服务和 Gitea 分别构造启动描述 |
-| [runner](../src/local_llm_deploy/lifecycle/runner.py) 与 [CLI](../src/local_llm_deploy/cli.py) | 现有启停命令 | 将 MCP Hub 特例收敛为小型核心服务分派，明确模型配置依赖 |
-| [原生设备网关](../src/local_llm_deploy/gateway/native_devices.py) | 配对、心跳、在线状态的设计经验 | Git 设备独立身份、工作区模型、任务领取与执行结果协议 |
+| [应用登记](../src/js_mesh/gateway/app_registry.py) | `kind: http`、前缀挂载、首页发现、本地应用配置 | 注册 `/projects/`，保持资源与 API 在挂载路径下可访问 |
+| [应用认证](../src/js_mesh/gateway/mounted_auth.py) | 应用 cookie、同源校验、`signed-v1` 上游认证 | 增加应用级显式登录策略，项目服务验证签名、时间窗和 nonce |
+| [MCP Hub 控制器](../src/js_mesh/mcp_hub/controller.py) | CLI/Web 共用配置和生命周期操作，服务停止时仍可管理 | 建立 Git 服务控制器和网关管理接口 |
+| [生命周期类型](../src/js_mesh/lifecycle/types.py) | `ServiceSpec`、PID、日志、HTTP ready、process/launchd | 为 Git 服务和 Gitea 分别构造启动描述 |
+| [runner](../src/js_mesh/lifecycle/runner.py) 与 [CLI](../src/js_mesh/cli.py) | 现有启停命令 | 将 MCP Hub 特例收敛为小型核心服务分派，明确模型配置依赖 |
+| [原生设备网关](../src/js_mesh/gateway/native_devices.py) | 配对、心跳、在线状态的设计经验 | Git 设备独立身份、工作区模型、任务领取与执行结果协议 |
 | [前端](../frontend/README.md) | Vue、构建产物发布、组件与浏览器验证 | 增加项目页面及管理入口，构建检查覆盖新产物 |
 
 当前应用会话支持局域网同源自动登录。项目应用默认使用显式管理员凭据建立会话，并由配置校验固定该策略。现有应用继续使用各自配置策略。
@@ -99,7 +99,7 @@ run/gitea.pid
 logs/git-service.log
 logs/gitea.log
 
-~/.local-llm/git-agent/        # 每台执行设备自己的状态目录，可配置
+~/.js-mesh/git-agent/        # 每台执行设备自己的状态目录，可配置
   config.json                 # 中心地址、允许根目录、设备身份
   token                       # 本设备令牌
   state.sqlite3               # workspace 映射与执行账本
@@ -166,7 +166,7 @@ Agent 使用 argv 列表调用系统 Git，按操作类型验证参数。路径�
 下列模块按阶段实际需要创建，命名可在实现时随现有接口调整。
 
 ```text
-src/local_llm_deploy/
+src/js_mesh/
   git_service/
     config.py                 # 独立配置、revision、路径与托管实例定义
     store.py                  # 项目关系、快照、任务和 schema 迁移

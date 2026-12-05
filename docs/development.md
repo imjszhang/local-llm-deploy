@@ -16,7 +16,7 @@ python3 -m venv .venv-dev
 .venv-dev/bin/python -m ruff check src tests scripts/compat
 ```
 
-`llm.py`、根目录服务入口与 `scripts/compat/` 中的手动入口通过根 `bootstrap.py` 支持源码 checkout；可安装包提供 `local-llm` 和 `python -m local_llm_deploy`。从其他目录调用安装后的命令时，显式设置 `--project-root` 或 `LOCAL_LLM_ROOT`。测试应先安装包，不依赖手动修改 `PYTHONPATH`。
+`llm.py`、根目录服务入口与 `scripts/compat/` 中的手动入口通过根 `bootstrap.py` 支持源码 checkout；可安装包提供 `js-mesh` 和 `python -m js_mesh`。从其他目录调用安装后的命令时，显式设置 `--project-root` 或 `JS_MESH_ROOT`。测试应先安装包，不依赖手动修改 `PYTHONPATH`。
 
 模型环境的依赖安装、约束文件及引擎升级见 [upgrade.md](upgrade.md)。普通启动和下载不会隐式执行 pip 安装或升级。
 
@@ -62,7 +62,7 @@ python3 -m venv .venv-dev
 
 `run/<key>.pid` 是唯一持久化实例记录。前三行保留 PID、端口和 alias；第四行是可选 JSON，保存启动时间、命令摘要、管理方式、就绪、权重/量化和引擎信息。旧记录读取后只在内存中规范化。`status` 和 `list` 不创建目录、不删除失效 PID、不修改 plist。
 
-管理器启动时设置 `LOCAL_LLM_MANAGED_INSTANCE=1`。子服务不写删 PID；管理器在 HTTP ready 且监听 socket 归属于所启动进程后原子发布记录。独立 Python 服务入口在实例锁内完成加载、bind 与发布，发布后释放锁；退出时只能清理自己的 PID。前台 CLI 保留父进程，转发信号、回收子进程并清理记录。
+管理器启动时设置 `JS_MESH_MANAGED_INSTANCE=1`。子服务不写删 PID；管理器在 HTTP ready 且监听 socket 归属于所启动进程后原子发布记录。独立 Python 服务入口在实例锁内完成加载、bind 与发布，发布后释放锁；退出时只能清理自己的 PID。前台 CLI 保留父进程，转发信号、回收子进程并清理记录。
 
 新的 LaunchAgent 启动通用 `lifecycle.runner`。无论 CLI 显式启动还是 RunAtLoad/KeepAlive 自动启动，都由 runner 按同一安装锁和实例锁顺序启动后端、检查 ready 并发布后端 PID。CLI 只在短暂实例锁内安装及 bootstrap，释放锁后等待启动 token 与 supervisor 身份匹配的记录，不与 runner 双写。后端与 runner 共享 launchd 进程组，退出清理不会留下脱离 job 的子进程。完整启动描述保存在权限 `0600` 的 plist 中；PID 与观察 API 只保存认证文件路径和 `file/inline/none` 来源标记，不保存密钥。
 
@@ -94,7 +94,7 @@ python -m unittest discover -s tests/services -t . -p 'test_services*.py' -v
 macOS 的专用 launchd 测试是显式启用的例外：
 
 ```bash
-LOCAL_LLM_TEST_LAUNCHD=1 python -m unittest discover -s tests/lifecycle -t . -p test_launchd_smoke.py -v
+JS_MESH_TEST_LAUNCHD=1 python -m unittest discover -s tests/lifecycle -t . -p test_launchd_smoke.py -v
 ```
 
 该测试只创建 UUID 命名的测试 LaunchAgent 和临时 HTTP 后端，验证 bootstrap、ready、异常退出恢复、stop 和卸载，最终清理测试 job/plist。它不会重启已注册模型，也不等于已验证用户重新登录后的系统行为。

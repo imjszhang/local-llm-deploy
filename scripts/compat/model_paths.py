@@ -1,4 +1,4 @@
-"""Compatibility imports; use local_llm_deploy.artifacts.paths in new code."""
+"""Compatibility imports; use js_mesh.artifacts.paths in new code."""
 from _bootstrap import activate
 activate()
-from local_llm_deploy.artifacts.paths import *
+from js_mesh.artifacts.paths import *

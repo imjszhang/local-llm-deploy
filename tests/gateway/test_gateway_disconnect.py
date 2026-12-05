@@ -9,9 +9,9 @@ import threading
 import time
 import unittest
 
-from local_llm_deploy.gateway.scheduling import Scheduler
-from local_llm_deploy.gateway.settings import GatewaySettings
-from local_llm_deploy.gateway.transport import ResponseWriter, Transport
+from js_mesh.gateway.scheduling import Scheduler
+from js_mesh.gateway.settings import GatewaySettings
+from js_mesh.gateway.transport import ResponseWriter, Transport
 
 
 class FixtureState:

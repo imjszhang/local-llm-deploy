@@ -18,10 +18,10 @@ import tempfile
 import urllib.error
 import urllib.request
 
-from local_llm_deploy.config import ProjectPaths
-from local_llm_deploy.git_service.config import ConfigStore
-from local_llm_deploy.git_service.gitea_controller import GiteaController
-from local_llm_deploy.git_service.install import install, upgrade, digest_file, _gitea_command
+from js_mesh.config import ProjectPaths
+from js_mesh.git_service.config import ConfigStore
+from js_mesh.git_service.gitea_controller import GiteaController
+from js_mesh.git_service.install import install, upgrade, digest_file, _gitea_command
 
 
 def free_port():
@@ -84,7 +84,7 @@ def hosting_fixture(binary, root=None):
                 body = response.read()
                 return json.loads(body) if body else None
 
-        from local_llm_deploy.git_service.hosting import GiteaClient
+        from js_mesh.git_service.hosting import GiteaClient
         hosted = GiteaClient(config).create_repository({'project_id': 'smoke-project', 'name': 'client-smoke'})
         assert hosted['name'] == 'client-smoke'
         ssh_key = root / 'smoke-identity'
@@ -131,7 +131,7 @@ def main(argv=None):
             except urllib.error.HTTPError as error:
                 assert error.code in (401, 403, 404)
             fixture['controller'].stop()
-            from local_llm_deploy.git_service.backup import create_backup, restore_backup
+            from js_mesh.git_service.backup import create_backup, restore_backup
             backup = create_backup(fixture['paths'], directory / 'backup')
             restored = restore_backup(directory / 'backup', directory / 'restored')
             restored_paths = ProjectPaths(directory / 'restored')

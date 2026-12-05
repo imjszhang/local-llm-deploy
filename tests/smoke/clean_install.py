@@ -74,7 +74,7 @@ def main(argv=None):
     result = {"source": str(source), "python": sys.version.split()[0], "offline": True, "checks": []}
     status = 0
     try:
-        with tempfile.TemporaryDirectory(prefix="local-llm-clean-install-") as directory:
+        with tempfile.TemporaryDirectory(prefix="js-mesh-clean-install-") as directory:
             temporary = Path(directory)
             checkout = temporary / "source"
             outside = temporary / "elsewhere"
@@ -86,7 +86,7 @@ def main(argv=None):
             result["copied_bytes"] = sum(item["bytes"] for item in result["source_files"])
             print(f"Copied {len(result['source_files'])} source files ({result['copied_bytes']} bytes); deployment state excluded", flush=True)
             env = {key: value for key, value in os.environ.items()
-                   if not key.startswith(("LOCAL_LLM_", "JINA_", "WHISPER_", "OLLAMA_", "GATEWAY_", "SERVE_UI_", "PIP_"))
+                   if not key.startswith(("JS_MESH_", "JINA_", "WHISPER_", "OLLAMA_", "GATEWAY_", "SERVE_UI_", "PIP_"))
                    and key not in ("PYTHONPATH", "PYTHONHOME", "PYTHON_BIN", "API_KEY", "API_KEY_FILE",
                                    "OPENAI_API_KEY", "MODEL_NAME", "MODEL_DIR", "PORT", "HOST")}
 
@@ -103,28 +103,28 @@ def main(argv=None):
 
             run("offline wheel build", [sys.executable, "-m", "pip", "--isolated", "wheel", "--no-index", "--find-links",
                                         wheelhouse, "--no-deps", "--wheel-dir", wheels, checkout])
-            package_wheels = list(wheels.glob("local_llm_deploy-*.whl"))
+            package_wheels = list(wheels.glob("js_mesh-*.whl"))
             if len(package_wheels) != 1:
                 raise RuntimeError("Expected exactly one project wheel")
             result["wheel"] = {"name": package_wheels[0].name,
                                "sha256": hashlib.sha256(package_wheels[0].read_bytes()).hexdigest()}
             venv.EnvBuilder(with_pip=True).create(isolated_env)
             python = isolated_env / "bin/python"
-            cli = isolated_env / "bin/local-llm"
+            cli = isolated_env / "bin/js-mesh"
             env["PATH"] = str(isolated_env / "bin") + os.pathsep + env.get("PATH", os.defpath)
-            env["LOCAL_LLM_PYTHON"] = str(python)
+            env["JS_MESH_PYTHON"] = str(python)
             run("install core wheel without dependencies", [python, "-m", "pip", "--isolated", "install", "--no-index",
                                                             "--no-deps", package_wheels[0]])
             run("core dependency check", [python, "-m", "pip", "--isolated", "check"])
             import_check = """import importlib.util, json, sys
 from pathlib import Path
-import local_llm_deploy
-import local_llm_deploy.cli
-import local_llm_deploy.gateway.app
-import local_llm_deploy.services.embedding
-import local_llm_deploy.services.rerank
-import local_llm_deploy.services.whisper
-package_path = Path(local_llm_deploy.__file__).resolve()
+import js_mesh
+import js_mesh.cli
+import js_mesh.gateway.app
+import js_mesh.services.embedding
+import js_mesh.services.rerank
+import js_mesh.services.whisper
+package_path = Path(js_mesh.__file__).resolve()
 assert Path(sys.prefix).resolve() in package_path.parents, package_path
 heavy = ('torch', 'mlx', 'mlx_whisper', 'transformers', 'huggingface_hub')
 assert not set(heavy).intersection(sys.modules)
@@ -133,7 +133,7 @@ print(json.dumps({'package': str(package_path), 'heavy_dependencies': 'absent'})
 """
             run("installed package imports with heavy runtimes absent", [python, "-I", "-c", import_check])
             run("installed CLI help from another cwd", [cli, "--help"])
-            run("installed module help from another cwd", [python, "-I", "-m", "local_llm_deploy", "--help"])
+            run("installed module help from another cwd", [python, "-I", "-m", "js_mesh", "--help"])
             run("initialize sample registry via installed CLI", [cli, "--project-root", checkout, "registry", "init"])
             run("validate sample registry via installed CLI", [cli, "--project-root", checkout, "config", "validate"])
             run("list sample models without weights", [cli, "--project-root", checkout, "list", "--json"])
@@ -151,31 +151,31 @@ from pathlib import Path
 checkout = Path(sys.argv[1]).resolve()
 sys.path.insert(0, str(checkout / 'scripts/compat'))
 import model_paths
-import local_llm_deploy
+import js_mesh
 assert Path(model_paths.__file__).resolve() == checkout / 'scripts/compat/model_paths.py'
-assert Path(local_llm_deploy.__file__).resolve() == checkout / 'src/local_llm_deploy/__init__.py'
+assert Path(js_mesh.__file__).resolve() == checkout / 'src/js_mesh/__init__.py'
 heavy = ('torch', 'mlx', 'mlx_whisper', 'transformers', 'huggingface_hub')
 assert not set(heavy).intersection(sys.modules)
 print(json.dumps({'compatibility_module': model_paths.__file__,
-                  'package': local_llm_deploy.__file__, 'heavy_dependencies': 'not imported'}))
+                  'package': js_mesh.__file__, 'heavy_dependencies': 'not imported'}))
 """
             run("compatibility model_paths import from checkout without heavy runtimes",
                 [python, "-I", "-c", compatibility_import_check, checkout])
             run("validate sample registry via compatibility wrapper", [checkout / "manage.sh", "config", "validate"])
             static_check = """import json, os, shutil, sys, unittest
 from pathlib import Path
-import local_llm_deploy
-package_path = Path(local_llm_deploy.__file__).resolve()
+import js_mesh
+package_path = Path(js_mesh.__file__).resolve()
 assert Path(sys.prefix).resolve() in package_path.parents, 'Expected installed wheel'
 assert shutil.which('node') is None and shutil.which('npm') is None, 'Frontend runtime unexpectedly available'
 checkout = Path(sys.argv[1]).resolve()
-os.environ.pop('LOCAL_LLM_TEST_STATIC_DIR', None)
+os.environ.pop('JS_MESH_TEST_STATIC_DIR', None)
 sys.path.insert(0, str(checkout))
 from tests.gateway.test_monitor_static import MonitorStaticTests
 suite = unittest.defaultTestLoader.loadTestsFromTestCase(MonitorStaticTests)
 result = unittest.TextTestRunner(verbosity=2).run(suite)
 assert result.testsRun == 4 and result.wasSuccessful(), 'Installed wheel static HTTP validation failed'
-assert Path(local_llm_deploy.__file__).resolve() == package_path, 'Source package shadowed installed wheel'
+assert Path(js_mesh.__file__).resolve() == package_path, 'Source package shadowed installed wheel'
 print(json.dumps({'package_origin': 'installed_wheel', 'node': 'absent', 'npm': 'absent', 'static_http_checks': result.testsRun}))
 """
             run("installed wheel serves copied static without Node", [python, "-I", "-c", static_check, checkout],
@@ -185,7 +185,7 @@ print(json.dumps({'package_origin': 'installed_wheel', 'node': 'absent', 'npm': 
             if args.launchd_tests:
                 run("installed wheel isolated launchd tests", [python, "-m", "unittest", "discover", "-s",
                                                               checkout / "tests/lifecycle", "-t", checkout, "-p", "test_launchd_smoke.py", "-v"],
-                    runtime_env=dict(env, LOCAL_LLM_TEST_LAUNCHD="1"))
+                    runtime_env=dict(env, JS_MESH_TEST_LAUNCHD="1"))
             result["status"] = "passed"
     except Exception as exc:
         result["status"] = "failed"

@@ -13,16 +13,16 @@ import threading
 import unittest
 from unittest.mock import patch
 
-from local_llm_deploy.backends.builders import build_mcp_hub, launchd_settings
-from local_llm_deploy.cli import main
-from local_llm_deploy.config import ProjectPaths
-from local_llm_deploy.lifecycle.manager import stop_service
-from local_llm_deploy.lifecycle.observe import observe_instances
-from local_llm_deploy.lifecycle.runner import decode_spec
-from local_llm_deploy.lifecycle.launchd import plist_data
-from local_llm_deploy.lifecycle.types import LifecycleError, ServiceSpec
-from local_llm_deploy.mcp_hub.config import HubConfigConflict, HubConfigError, HubConfigStore, default_config, validate_config
-from local_llm_deploy.mcp_hub.controller import HUB_LABEL, HubController
+from js_mesh.backends.builders import build_mcp_hub, launchd_settings
+from js_mesh.cli import main
+from js_mesh.config import ProjectPaths
+from js_mesh.lifecycle.manager import stop_service
+from js_mesh.lifecycle.observe import observe_instances
+from js_mesh.lifecycle.runner import decode_spec
+from js_mesh.lifecycle.launchd import plist_data
+from js_mesh.lifecycle.types import LifecycleError, ServiceSpec
+from js_mesh.mcp_hub.config import HubConfigConflict, HubConfigError, HubConfigStore, default_config, validate_config
+from js_mesh.mcp_hub.controller import HUB_LABEL, HubController
 
 
 FAKE_SERVER = '''import http.server, sys
@@ -149,13 +149,13 @@ class HubControllerTests(unittest.TestCase):
     def test_builder_uses_isolated_interpreter_and_roundtrips_launchd(self):
         spec = build_mcp_hub(self.paths, env={"UNRELATED_SECRET": "do-not-forward"}, validate=False)
         self.assertEqual(spec.argv[0], str(self.paths.root / ".venv-mcp-hub/bin/python"))
-        self.assertIn("local_llm_deploy.mcp_hub.server", spec.argv)
+        self.assertIn("js_mesh.mcp_hub.server", spec.argv)
         self.assertEqual(spec.ready_path, "/health")
         self.assertEqual(spec.label, HUB_LABEL)
         self.assertNotIn("UNRELATED_SECRET", spec.env)
         self.assertEqual(launchd_settings("mcp-hub", "")[0], HUB_LABEL)
         launched = plist_data(spec)
-        restored = decode_spec(launched["EnvironmentVariables"]["LOCAL_LLM_SERVICE_SPEC"])
+        restored = decode_spec(launched["EnvironmentVariables"]["JS_MESH_SERVICE_SPEC"])
         self.assertEqual(restored.argv, spec.argv)
         self.assertEqual(restored.pid_path, self.paths.run / "mcp-hub.pid")
 
@@ -169,7 +169,7 @@ class HubControllerTests(unittest.TestCase):
         spec = ServiceSpec("mcp-hub", "MCP Hub", (sys.executable, str(script), str(port)),
                            self.paths.root, {}, "127.0.0.1", port, self.paths.logs / "mcp-hub.log",
                            self.paths.run / "mcp-hub.pid", ready_timeout=5, label=HUB_LABEL)
-        with patch("local_llm_deploy.mcp_hub.controller.build_mcp_hub", return_value=spec):
+        with patch("js_mesh.mcp_hub.controller.build_mcp_hub", return_value=spec):
             first = self.controller.start()
             self.assertEqual(first["status"], "ready")
             self.assertEqual(first["port"], port)
@@ -185,16 +185,16 @@ class HubControllerTests(unittest.TestCase):
         def during_stop(*args, **kwargs):
             with self.assertRaisesRegex(LifecycleError, "已有管理操作"):
                 HubController(self.paths).start()
-        with patch("local_llm_deploy.mcp_hub.controller.build_mcp_hub", return_value=spec), \
-                patch("local_llm_deploy.mcp_hub.controller.stop_service", side_effect=during_stop), \
-                patch("local_llm_deploy.mcp_hub.controller.start_service") as start:
+        with patch("js_mesh.mcp_hub.controller.build_mcp_hub", return_value=spec), \
+                patch("js_mesh.mcp_hub.controller.stop_service", side_effect=during_stop), \
+                patch("js_mesh.mcp_hub.controller.start_service") as start:
             self.controller.restart()
             start.assert_called_once()
 
     def test_control_lock_also_excludes_a_separate_process(self):
         source = str(Path(__file__).resolve().parents[2] / "src")
-        code = ("from local_llm_deploy.config import ProjectPaths; "
-                "from local_llm_deploy.mcp_hub.controller import HubController; "
+        code = ("from js_mesh.config import ProjectPaths; "
+                "from js_mesh.mcp_hub.controller import HubController; "
                 "from pathlib import Path; import sys\n"
                 "try:\n"
                 " with HubController(ProjectPaths(Path(sys.argv[1]))).operation(): pass\n"
@@ -207,7 +207,7 @@ class HubControllerTests(unittest.TestCase):
     def test_bad_restart_config_leaves_existing_service_untouched(self):
         self.controller.store.path.parent.mkdir(parents=True)
         self.controller.store.path.write_text("not json")
-        with patch("local_llm_deploy.mcp_hub.controller.stop_service") as stop:
+        with patch("js_mesh.mcp_hub.controller.stop_service") as stop:
             with self.assertRaises(HubConfigError):
                 self.controller.restart()
             stop.assert_not_called()

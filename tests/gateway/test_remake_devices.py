@@ -12,11 +12,11 @@ import unittest
 from unittest.mock import patch
 from uuid import uuid4
 
-from local_llm_deploy.gateway.remake_devices import (
+from js_mesh.gateway.remake_devices import (
     GATEWAY_SCHEMA, PAIRING_TTL_MS, SESSION_TTL_MS, RemakeStore,
 )
-from local_llm_deploy.gateway.routing import RoutingError
-from local_llm_deploy.storage import atomic_json
+from js_mesh.gateway.routing import RoutingError
+from js_mesh.storage import atomic_json
 
 
 AT = int(datetime(2026, 12, 5, tzinfo=timezone.utc).timestamp() * 1000)
@@ -276,7 +276,7 @@ class RemakeDeviceTests(unittest.TestCase):
     def test_failed_atomic_write_preserves_state_and_releases_lock(self):
         self.initialize()
         before = self.store.path.read_bytes()
-        with patch('local_llm_deploy.gateway.remake_devices.atomic_json', side_effect=OSError('test disk failure')):
+        with patch('js_mesh.gateway.remake_devices.atomic_json', side_effect=OSError('test disk failure')):
             self.assert_error('GATEWAY_STORE_INVALID', self.store.pairing, 503)
         self.assertEqual(self.store.path.read_bytes(), before)
         self.assertIn('code', self.store.pairing())

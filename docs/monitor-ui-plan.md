@@ -94,7 +94,7 @@ Python 的监控 DTO 和采集缓存位于 `gateway/monitor_api.py`；路由、�
 
 浏览器修复包括 Safari 点击按钮不自动聚焦导致的回焦失败，以及高级输出切换导致控件重建的问题。趋势使用真实采集时间定位，暂停/退避不把较长间隔压成普通采样周期。正文只在显式展开后读取，真实服务验收未请求高级输出。
 
-本机切换前连续核对旧网关各通道无活动/等待，并核对 llama 槽位空闲。使用统一 CLI 对 `serve-ui` 执行 stop/start，保持 `com.local-llm-deploy.serve-ui`、8888 端口、原解释器及启动策略，启用已实现的通用 launchd runner。网关从 PID 2100 切换为 75379；四个模型进程身份不变，注册表、凭据和引擎配置不变。新 API 就绪后才替换 HTML，旧静态资源继续保留。真实浏览器已验证 5 个模型、系统读数、llama 的 15 项指标与 1 个槽位，以及清除凭据后的数据清空，没有推理请求或浏览器运行错误。
+本机切换前连续核对旧网关各通道无活动/等待，并核对 llama 槽位空闲。使用统一 CLI 对 `serve-ui` 执行 stop/start，保持 `com.js-mesh.serve-ui`、8888 端口、原解释器及启动策略，启用已实现的通用 launchd runner。网关从 PID 2100 切换为 75379；四个模型进程身份不变，注册表、凭据和引擎配置不变。新 API 就绪后才替换 HTML，旧静态资源继续保留。真实浏览器已验证 5 个模型、系统读数、llama 的 15 项指标与 1 个槽位，以及清除凭据后的数据清空，没有推理请求或浏览器运行错误。
 
 本机证据保存在 `work_dir/monitor-validation/`：`final-py39.log`、`final-py314.log`、`final-browsers.log`、`ui-contrast-report.json`、`real-monitor.json`、`release-rollback-final.json`、`clean-install.json`、`live-cutover.json`、`browser-live-report.json`。真实页面截图为 `live-overview.png`、`live-drawer.png`。上一版本代码/静态归档及网关启动定义位于该目录下权限受限的 `pre-release/`。这些本机报告不进入 Git。
 

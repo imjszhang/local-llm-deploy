@@ -4,7 +4,7 @@ from bootstrap import activate
 
 activate()
 
-from local_llm_deploy.cli import main
+from js_mesh.cli import main
 
 if __name__ == "__main__":
     raise SystemExit(main())

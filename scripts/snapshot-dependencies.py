@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Capture only the installed dependency closure of a local-llm-deploy extra."""
+"""Capture only the installed dependency closure of a js-mesh extra."""
 from __future__ import annotations
 
 import argparse
@@ -28,7 +28,7 @@ def main():
             return
         visited.add(marker_key)
         dist = metadata.distribution(name)
-        if name != "local-llm-deploy":
+        if name != "js-mesh":
             selected[name] = dist.version
         for declaration in dist.requires or ():
             requirement = Requirement(declaration)
@@ -40,7 +40,7 @@ def main():
             visit(requirement.name, requirement.extras)
 
     try:
-        visit("local-llm-deploy", (args.extra,))
+        visit("js-mesh", (args.extra,))
     except (metadata.PackageNotFoundError, ValueError) as exc:
         parser.error(str(exc))
     print(f"# Dependency closure: {platform.system()}-{platform.machine()} / Python {platform.python_version()}")

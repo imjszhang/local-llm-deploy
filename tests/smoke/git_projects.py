@@ -12,12 +12,12 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from tests.smoke.git_hosting import hosting_fixture, free_port, git
-from local_llm_deploy.gateway.app import GatewayContext, create_server
-from local_llm_deploy.gateway.app_registry import load_mounted_apps
-from local_llm_deploy.gateway.git_admin import register_projects
-from local_llm_deploy.git_service.config import ConfigStore
-from local_llm_deploy.git_service.server import make_server
-from local_llm_deploy.git_agent.client import Agent, AgentError, pair
+from js_mesh.gateway.app import GatewayContext, create_server
+from js_mesh.gateway.app_registry import load_mounted_apps
+from js_mesh.gateway.git_admin import register_projects
+from js_mesh.git_service.config import ConfigStore
+from js_mesh.git_service.server import make_server
+from js_mesh.git_agent.client import Agent, AgentError, pair
 
 
 def validate(binary):

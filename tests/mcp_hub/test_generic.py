@@ -15,7 +15,7 @@ if HAS_FASTMCP:
     from fastmcp.exceptions import AuthorizationError
     from fastmcp.server import create_proxy
     from mcp_types import ToolAnnotations
-    from local_llm_deploy.mcp_hub.generic import HubServicePolicy, _IsolatedProxyClient, build_generic_server
+    from js_mesh.mcp_hub.generic import HubServicePolicy, _IsolatedProxyClient, build_generic_server
 
 
 @unittest.skipUnless(HAS_FASTMCP, "Run with the dedicated MCP Hub environment")
@@ -51,7 +51,7 @@ class GenericProxyTests(unittest.IsolatedAsyncioTestCase):
     def device(self, services=("worker",), permissions=("read",)):
         request = SimpleNamespace(state=SimpleNamespace(hub_device={
             "id": "test-device", "services": list(services), "permissions": list(permissions)}))
-        return patch("local_llm_deploy.mcp_hub.generic.get_http_request", return_value=request)
+        return patch("js_mesh.mcp_hub.generic.get_http_request", return_value=request)
 
     async def test_read_only_device_cannot_discover_or_call_mutating_tool(self):
         with self.device():
@@ -113,7 +113,7 @@ class GenericProxyTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual([tool.name for tool in await combined.list_tools()], ["worker_inspect_item"])
 
     async def test_missing_http_identity_fails_closed(self):
-        with patch("local_llm_deploy.mcp_hub.generic.get_http_request", side_effect=RuntimeError("no HTTP")):
+        with patch("js_mesh.mcp_hub.generic.get_http_request", side_effect=RuntimeError("no HTTP")):
             self.assertEqual(await self.proxy.list_tools(), [])
             with self.assertRaises(AuthorizationError):
                 await self.proxy.call_tool("inspect_item", {})
@@ -143,7 +143,7 @@ class GenericProxyTests(unittest.IsolatedAsyncioTestCase):
             remote = http.client_factory()
             self.assertEqual(remote.transport.headers, {})
             self.assertFalse(remote._transport_options.forward_incoming_headers)
-            with patch("local_llm_deploy.mcp_hub.generic.httpx2.AsyncClient") as factory:
+            with patch("js_mesh.mcp_hub.generic.httpx2.AsyncClient") as factory:
                 remote.transport.httpx_client_factory(headers={}, follow_redirects=True)
                 self.assertIs(factory.call_args.kwargs["trust_env"], False)
 

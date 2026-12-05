@@ -55,12 +55,12 @@ npm --prefix frontend run build:projects
 在项目页面创建设备配对码。配对码十分钟有效，使用一次后失效。每台设备安装本 Python 包后执行以下命令，`--root` 指定 Agent 允许操作的本机根目录，可重复传入。
 
 ```bash
-./manage.sh git-agent --home ~/.local-llm/git-agent pair \
+./manage.sh git-agent --home ~/.js-mesh/git-agent pair \
   --url http://127.0.0.1:8888 \
   --code <页面生成的配对码> \
   --name 本机 \
   --root /absolute/path/to/projects
-./manage.sh git-agent --home ~/.local-llm/git-agent run
+./manage.sh git-agent --home ~/.js-mesh/git-agent run
 ```
 
 另一台设备使用可以访问的中心地址。远端部署使用可信 HTTPS 或受保护的专用网络，Agent 默认验证证书。设备主动领取任务，中心无需主动访问设备的 HTTP 端口。
@@ -68,9 +68,9 @@ npm --prefix frontend run build:projects
 macOS 可为已配对的 Agent 安装独立 LaunchAgent。
 
 ```bash
-./manage.sh git-agent --home ~/.local-llm/git-agent daemon install
-./manage.sh git-agent --home ~/.local-llm/git-agent status
-./manage.sh git-agent --home ~/.local-llm/git-agent daemon uninstall
+./manage.sh git-agent --home ~/.js-mesh/git-agent daemon install
+./manage.sh git-agent --home ~/.js-mesh/git-agent status
+./manage.sh git-agent --home ~/.js-mesh/git-agent daemon uninstall
 ```
 
 验证两个独立 Agent 时，为第二个 Agent 指定不同的 `--home`、名称和允许目录，并单独配对。每个状态目录有自己的设备身份、凭据、工作区映射和任务账本。
@@ -113,7 +113,7 @@ macOS 可为已配对的 Agent 安装独立 LaunchAgent。
 | `data/git-service/state.sqlite3` | 项目、仓库、设备、工作区快照、任务和审计 |
 | `data/git-service/secrets/` | Gitea API 令牌、应用验签密钥、内部令牌、webhook 密钥 |
 | `data/gitea/` | Gitea 配置、数据库、仓库、LFS 与附件 |
-| `~/.local-llm/git-agent/` | 当前设备配置、令牌、工作区映射、执行账本及日志 |
+| `~/.js-mesh/git-agent/` | 当前设备配置、令牌、工作区映射、执行账本及日志 |
 
 这些目录属于本地部署数据。项目页面需要显式管理员登录，应用会话限定在 `/projects/`。网关对项目业务请求签发 `signed-v1`，项目服务校验方法、路径、正文摘要、时间窗和 nonce。Gitea 原生网页与 Git 客户端使用 Gitea 的账号和仓库权限。
 

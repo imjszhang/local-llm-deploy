@@ -1,7 +1,7 @@
 import json
 import unittest
 
-from local_llm_deploy.config import ConfigError, normalize_app
+from js_mesh.config import ConfigError, normalize_app
 from tests.gateway import test_mounted_auth as support
 
 

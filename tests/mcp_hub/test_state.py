@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 
-from local_llm_deploy.mcp_hub.state import HubState, HubStateError
+from js_mesh.mcp_hub.state import HubState, HubStateError
 
 
 class StateTests(unittest.TestCase):

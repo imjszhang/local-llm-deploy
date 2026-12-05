@@ -3,7 +3,7 @@
 from bootstrap import activate
 
 activate()
-from local_llm_deploy.gateway.app import main
+from js_mesh.gateway.app import main
 
 if __name__ == '__main__':
     raise SystemExit(main())

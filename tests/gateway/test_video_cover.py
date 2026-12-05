@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from local_llm_deploy.gateway.video import first_frame
+from js_mesh.gateway.video import first_frame
 
 
 @unittest.skipUnless(shutil.which('ffmpeg'), 'ffmpeg required')
@@ -18,7 +18,7 @@ class CoverTests(unittest.TestCase):
                             'color=c=red:s=64x64:d=0.1', str(source)], check=True)
             cover = first_frame(source)
             self.assertTrue(cover.read_bytes().startswith(b'\xff\xd8'))
-            with patch('local_llm_deploy.gateway.video.subprocess.run') as run:
+            with patch('js_mesh.gateway.video.subprocess.run') as run:
                 self.assertEqual(first_frame(source), cover)
                 run.assert_not_called()
             source.touch()

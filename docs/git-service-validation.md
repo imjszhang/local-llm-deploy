@@ -10,9 +10,9 @@
 | 服务管理 | `http://127.0.0.1:8888/git-admin/`，根管理员凭据 |
 | Git 项目服务 | `127.0.0.1:8900`，独立 SQLite、LaunchAgent |
 | Gitea | `http://127.0.0.1:3001`，内置 SSH `127.0.0.1:2222`、LaunchAgent |
-| 本机 Agent | `~/.local-llm/git-agent/`，独立 LaunchAgent，允许目录为本项目根目录 |
+| 本机 Agent | `~/.js-mesh/git-agent/`，独立 LaunchAgent，允许目录为本项目根目录 |
 
-已在工作台登记 `local-llm-deploy` 项目、原有远端及当前本机工作区。登记和状态采集不修改 Git 历史或 remote。
+已在工作台登记 `js-mesh` 项目、原有远端及当前本机工作区。登记和状态采集不修改 Git 历史或 remote。
 
 固定版本为 Gitea **28.4.0 / darwin-arm64**，SHA256：`6c098261255badcfd2ae4c532ae5e388b475d80af728788474bf8270335a6d32`。3000 端口已有服务，因此本次 Gitea 使用 3001。
 

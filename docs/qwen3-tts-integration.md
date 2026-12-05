@@ -35,10 +35,10 @@
 
 ## 服务实现
 
-新增 `src/local_llm_deploy/services/tts.py`：
+新增 `src/js_mesh/services/tts.py`：
 
 - 复用 `ServiceHTTPHandler`、`configure_service`、`run_service` 和错误/认证边界。
-- 服务启动时从 `LOCAL_LLM_MODEL_DIR` 加载一个模型，实际加载完成后才就绪；提供 `/health`。
+- 服务启动时从 `JS_MESH_MODEL_DIR` 加载一个模型，实际加载完成后才就绪；提供 `/health`。
 - 延迟导入 mlx-audio，控制层和无权重测试不能导入 MLX。
 - 包装 `load_model(local_dir)` 和 Base 的 `model.generate(text=..., ref_audio=..., ref_text=..., language=...)`；以选定版本的源码签名为准。
 - 生成迭代器可能产生多段，按顺序拼接所有结果，读取实际采样率并验证一致性，不能只拿 `results[0]` 导致长文截断。
@@ -65,7 +65,7 @@
 | `config/examples/models.json.example` | 新模型配置示例，不覆盖真实注册表 |
 | `docs/deployment.md`、`docs/api-guide.md` | 安装、启动、调用和错误语义 |
 
-入口优先采用已安装包的 `python -m local_llm_deploy.services.tts`，不新增根目录业务脚本；相应调整并测试 observe 对模块入口的识别。现有旧服务入口保持兼容。
+入口优先采用已安装包的 `python -m js_mesh.services.tts`，不新增根目录业务脚本；相应调整并测试 observe 对模块入口的识别。现有旧服务入口保持兼容。
 
 ## 注册表示例（实现完成后才可使用）
 

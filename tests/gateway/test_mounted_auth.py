@@ -9,12 +9,12 @@ import unittest
 from email.message import Message
 from types import SimpleNamespace
 
-from local_llm_deploy.gateway.auth import ConsoleSessions
+from js_mesh.gateway.auth import ConsoleSessions
 from http.server import BaseHTTPRequestHandler
 
 from tests.gateway import test_gateway_app_registration as support
-from local_llm_deploy.config import normalize_app, ConfigError
-from local_llm_deploy.gateway.mounted_auth import signing_key, HEADER
+from js_mesh.config import normalize_app, ConfigError
+from js_mesh.gateway.mounted_auth import signing_key, HEADER
 
 
 class Echo(BaseHTTPRequestHandler):

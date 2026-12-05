@@ -9,11 +9,11 @@ import tempfile
 import threading
 import unittest
 
-from local_llm_deploy.config import ProjectPaths, normalize_models
-from local_llm_deploy.gateway.app import GatewayContext, create_server
-from local_llm_deploy.gateway.discovery import Backend
-from local_llm_deploy.gateway.settings import GatewaySettings
-from local_llm_deploy.gateway.apps import match_app, rewrite_legacy, slash_redirect
+from js_mesh.config import ProjectPaths, normalize_models
+from js_mesh.gateway.app import GatewayContext, create_server
+from js_mesh.gateway.discovery import Backend
+from js_mesh.gateway.settings import GatewaySettings
+from js_mesh.gateway.apps import match_app, rewrite_legacy, slash_redirect
 from tests.gateway.app_fixtures import video_app
 
 
@@ -106,7 +106,7 @@ class VideoGatewayTests(unittest.TestCase):
                 return {'chat': Backend('chat', 'friendly-chat', 'http://127.0.0.1:9', ('chat',), 'llama_cpp')}
             def ollama_status(self):
                 return {'status': 'offline'}
-        from local_llm_deploy.gateway.video import VideoApp
+        from js_mesh.gateway.video import VideoApp
         apps = video_app(self.home, self.repo)
         self.context = GatewayContext(
             ProjectPaths(self.root), settings=settings, specs=specs, discovery=FakeDiscovery(),

@@ -17,9 +17,9 @@
 | `setup_llamacpp.sh` | `./manage.sh engine build ...` |
 | `registry_cli.py` | `./manage.sh registry ...` |
 | `model_inventory.py` | `./manage.sh models ...`、`register ...` 或 `remove ...` |
-| `model_paths.py` | Python 代码改为导入 `local_llm_deploy.artifacts.paths` |
+| `model_paths.py` | Python 代码改为导入 `js_mesh.artifacts.paths` |
 
-手动 Python 入口也可直接使用，例如 `python scripts/compat/registry_cli.py --help`。`_bootstrap.py` 仅负责定位仓库并调用根 `bootstrap.py`，业务实现位于 `src/local_llm_deploy/`。
+手动 Python 入口也可直接使用，例如 `python scripts/compat/registry_cli.py --help`。`_bootstrap.py` 仅负责定位仓库并调用根 `bootstrap.py`，业务实现位于 `src/js_mesh/`。
 
 现有服务仍依赖根目录 `serve-ui.py`、`serve_embedding.py`、`serve_rerank.py`、`serve_whisper.py` 和 `scripts/start-*.sh`；这些运行入口保留原址。此次迁移不更新 LaunchAgent、不重启服务。
 

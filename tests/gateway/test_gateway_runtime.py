@@ -13,12 +13,12 @@ import unittest
 from unittest.mock import patch
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from local_llm_deploy.config import ProjectPaths, normalize_models
-from local_llm_deploy.gateway.app import GatewayContext, create_server
-from local_llm_deploy.gateway.discovery import Backend, Discovery
-from local_llm_deploy.gateway.settings import GatewaySettings
-from local_llm_deploy.gateway.transport import Relay, Transport
-from local_llm_deploy.observability import BoundedCapture
+from js_mesh.config import ProjectPaths, normalize_models
+from js_mesh.gateway.app import GatewayContext, create_server
+from js_mesh.gateway.discovery import Backend, Discovery
+from js_mesh.gateway.settings import GatewaySettings
+from js_mesh.gateway.transport import Relay, Transport
+from js_mesh.observability import BoundedCapture
 
 
 class FakeState:
@@ -387,7 +387,7 @@ class RuntimeTests(unittest.TestCase):
     def test_backend_key_file_is_separate_from_gateway_client_auth(self):
         from dataclasses import replace
         from types import SimpleNamespace
-        from local_llm_deploy.gateway.auth import backend_credentials
+        from js_mesh.gateway.auth import backend_credentials
         (self.root / '.api-key').write_text('fixture-gateway-key')
         (self.root / 'backend.key').write_text('fixture-backend-key')
         (self.root / 'observed.key').write_text('fixture-observed-key')
@@ -437,7 +437,7 @@ class RuntimeTests(unittest.TestCase):
 
 class BoundTests(unittest.TestCase):
     def test_failed_worker_start_does_not_leak_reservation(self):
-        from local_llm_deploy.gateway.scheduling import Scheduler
+        from js_mesh.gateway.scheduling import Scheduler
         settings = GatewaySettings()
         scheduler = Scheduler(settings)
         ticket = scheduler.submit('chat', 'chat', 10)

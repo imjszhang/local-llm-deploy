@@ -333,7 +333,7 @@ export function createUI(container: HTMLElement, options: UIOptions = {}): UICon
   const hud = document.createElement('header')
   hud.className = 'ag-hud'
   hud.innerHTML = `
-    <a class="ag-brand" href="/" aria-label="Local LLM 本地工作台">
+    <a class="ag-brand" href="/" aria-label="JS Mesh 本地工作台">
       <span class="ag-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
       <span class="ag-brand-text">AI 探员总部</span>
     </a>

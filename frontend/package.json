@@ -1,5 +1,5 @@
 {
-  "name": "local-llm-monitor",
+  "name": "js-mesh-monitor",
   "version": "1.0.0",
   "private": true,
   "type": "module",

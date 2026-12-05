@@ -136,7 +136,7 @@ class VideoMcpTests(unittest.TestCase):
                     'private': 'must-not-copy'}
         self.context.mcp_guide = SimpleNamespace(snapshot=lambda authority: snapshot,
                                                 store=SimpleNamespace(load=lambda: config))
-        with patch('local_llm_deploy.gateway.video_mcp.local_addresses', return_value={'192.168.77.10'}):
+        with patch('js_mesh.gateway.video_mcp.local_addresses', return_value={'192.168.77.10'}):
             status, payload, _ = self.request('/video/api/v1/mcp.json')
         self.assertEqual(status, 200)
         info = json.loads(payload)['wxchannels']

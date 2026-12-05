@@ -1,6 +1,6 @@
-# Local LLM Deploy
+# JS Mesh
 
-本机多模型推理的部署管理与 API 网关。支持 llama.cpp、Ollama、Transformers Embedding、MLX Rerank、mlx-whisper 和 Qwen3-TTS（MLX）；当前主要验证平台为 macOS / Apple Silicon。
+面向个人 AI 工作环境的统一平台，连接模型推理、MCP 工具、应用入口、多设备 Agent 与 Git 项目管理。模型服务提供统一 API 网关。支持 llama.cpp、Ollama、Transformers Embedding、MLX Rerank、mlx-whisper 和 Qwen3-TTS（MLX）；当前主要验证平台为 macOS / Apple Silicon。
 
 控制层使用 Python 标准库，不需要安装模型推理依赖。模型服务运行在各自的虚拟环境中。
 
@@ -83,7 +83,7 @@ llama.cpp 的源码与模型权重分开管理。新构建采用明确 commit，
 ## 目录导航
 
 ```text
-src/local_llm_deploy/  核心实现：CLI、模型管理、网关、服务
+src/js_mesh/  核心实现：CLI、模型管理、网关、服务
 config/examples/      可入库的配置模板
 frontend/             监控前端源码、构建配置与浏览器测试
 static/               已构建的监控页面及前端资源
@@ -97,7 +97,7 @@ tools/                ffmpeg 等运行辅助入口
 docs/                 部署、开发、架构、升级与验收文档
 ```
 
-日常操作统一使用 `./manage.sh`；已安装包也提供 `local-llm`。原根目录的手动脚本已移至 `scripts/compat/`，参数用法保留，旧根路径不再提供。新旧命令对照见 [旧命令迁移](scripts/compat/README.md)。新增业务代码放入 `src/`，文件放置规则见 [仓库目录说明](docs/architecture.md#仓库目录)。
+日常操作统一使用 `./manage.sh`；已安装包也提供 `js-mesh`。原根目录的手动脚本已移至 `scripts/compat/`，参数用法保留，旧根路径不再提供。新旧命令对照见 [旧命令迁移](scripts/compat/README.md)。新增业务代码放入 `src/`，文件放置规则见 [仓库目录说明](docs/architecture.md#仓库目录)。
 
 根目录受版本控制的文件由 29 个减少到 11 个：README、`pyproject.toml`、两份忽略规则、`manage.sh` / `llm.py` / `bootstrap.py`，以及现有服务依赖的四个 Python 启动入口。依赖安装直接使用 `requirements/`，部署说明直接使用 `docs/deployment.md`。
 
@@ -131,3 +131,7 @@ docs/                 部署、开发、架构、升级与验收文档
 `/knowledge/` 挂载独立运行的 js-knowledge-collector，默认上游为 `http://127.0.0.1:18790`，在 `models.json` 的 `knowledge.upstream` 中配置。先在 Collector 目录运行 `DB_PATH=/实际路径/data.db node cli/cli.js serve --host 127.0.0.1 --port 18790`，再验证 `/knowledge/api/v1/stats.json`；必须使用已有文章库。
 
 本机网页服务由 LaunchAgent `com.js-knowledge-collector.web` 管理，日志位于 `~/.js-knowledge-collector/logs/web.log`。它独立于采集和调度服务；只启动采集服务不会自动提供网页。修改挂载配置后，网关通常在 30 秒内刷新。
+
+## 从 Local LLM Deploy 迁移
+
+项目现名 **JS Mesh**。新安装使用 `js-mesh` 命令、`js_mesh` Python 包及 `JS_MESH_*` 环境变量；`local-llm` 命令、旧模块入口与旧环境变量保留兼容。浏览器存储键、设备 ID、鉴权协议和 API 路径保持兼容。已有部署需按[改名迁移指南](docs/js-mesh-migration.md)迁移服务配置及数据目录，不能仅重命名运行中的部署目录。

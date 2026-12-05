@@ -11,12 +11,12 @@ import unittest
 from unittest.mock import patch
 from uuid import uuid4
 
-from local_llm_deploy.config import ConfigError
-from local_llm_deploy.gateway.device_install import install, prepare, summary
-from local_llm_deploy.gateway.js_video_devices import JsVideoStore
-from local_llm_deploy.gateway.remake_devices import RemakeStore
-from local_llm_deploy.gateway.routing import RoutingError
-from local_llm_deploy.storage import atomic_json
+from js_mesh.config import ConfigError
+from js_mesh.gateway.device_install import install, prepare, summary
+from js_mesh.gateway.js_video_devices import JsVideoStore
+from js_mesh.gateway.remake_devices import RemakeStore
+from js_mesh.gateway.routing import RoutingError
+from js_mesh.storage import atomic_json
 
 
 class DeviceGatewayInstallerTests(unittest.TestCase):
@@ -187,7 +187,7 @@ class DeviceGatewayInstallerTests(unittest.TestCase):
                 raise OSError('simulated registry write failure')
             return atomic_json(path, value)
 
-        with patch('local_llm_deploy.gateway.device_install.atomic_json', side_effect=fail_publication):
+        with patch('js_mesh.gateway.device_install.atomic_json', side_effect=fail_publication):
             with self.assertRaisesRegex(OSError, 'simulated registry'):
                 install(self.plan())
         self.assertEqual(self.registry.read_bytes(), before)

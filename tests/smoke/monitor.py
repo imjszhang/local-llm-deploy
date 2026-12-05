@@ -16,11 +16,11 @@ import threading
 import time
 from urllib.parse import quote
 
-from local_llm_deploy.config import ProjectPaths, load_specs
-from local_llm_deploy.gateway.app import GatewayContext, create_server
-from local_llm_deploy.gateway.auth import ApiAuth
-from local_llm_deploy.gateway.settings import GatewaySettings
-from local_llm_deploy.lifecycle.observe import observe_instances, same_identity
+from js_mesh.config import ProjectPaths, load_specs
+from js_mesh.gateway.app import GatewayContext, create_server
+from js_mesh.gateway.auth import ApiAuth
+from js_mesh.gateway.settings import GatewaySettings
+from js_mesh.lifecycle.observe import observe_instances, same_identity
 
 
 @dataclass(frozen=True)

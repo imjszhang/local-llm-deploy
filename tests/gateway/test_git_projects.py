@@ -11,13 +11,13 @@ import threading
 from types import SimpleNamespace
 import unittest
 
-from local_llm_deploy.config import ProjectPaths
-from local_llm_deploy.gateway.app import GatewayContext, create_server
-from local_llm_deploy.gateway.app_registry import load_mounted_apps
-from local_llm_deploy.gateway.git_admin import register_projects
-from local_llm_deploy.git_service.config import ConfigStore
-from local_llm_deploy.git_service.server import make_server
-from local_llm_deploy.git_agent.client import Agent, pair
+from js_mesh.config import ProjectPaths
+from js_mesh.gateway.app import GatewayContext, create_server
+from js_mesh.gateway.app_registry import load_mounted_apps
+from js_mesh.gateway.git_admin import register_projects
+from js_mesh.git_service.config import ConfigStore
+from js_mesh.git_service.server import make_server
+from js_mesh.git_agent.client import Agent, pair
 
 
 class ProjectGatewayTests(unittest.TestCase):

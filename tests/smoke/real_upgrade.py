@@ -19,8 +19,8 @@ import tempfile
 import time
 import urllib.request
 
-from local_llm_deploy.artifacts.paths import resolve_installation
-from local_llm_deploy.config import load_models, normalize_models, project_paths
+from js_mesh.artifacts.paths import resolve_installation
+from js_mesh.config import load_models, normalize_models, project_paths
 
 
 def main(argv=None):
@@ -47,12 +47,12 @@ def main(argv=None):
                                         args.baseline_commit + ":serve_embedding.py"])
     phases = []
     vectors = []
-    with tempfile.TemporaryDirectory(prefix="local-llm-upgrade-") as temp:
+    with tempfile.TemporaryDirectory(prefix="js-mesh-upgrade-") as temp:
         checkout = Path(temp)
         old_script = checkout / "serve_embedding_old.py"
         old_script.write_bytes(baseline)
         new_script = checkout / "serve_embedding_new.py"
-        new_script.write_text("from local_llm_deploy.services.embedding import main\nraise SystemExit(main())\n")
+        new_script.write_text("from js_mesh.services.embedding import main\nraise SystemExit(main())\n")
         (checkout / "models.json").write_text(json.dumps({args.model: raw[args.model]}))
         headers = {"Content-Type": "application/json"}
         if root.api_key.is_file():
@@ -66,8 +66,8 @@ def main(argv=None):
         for name, python, script in (("baseline", args.old_python, old_script),
                                      ("upgrade", args.new_python, new_script),
                                      ("rollback", args.old_python, old_script)):
-            env = dict(os.environ, LOCAL_LLM_ROOT=str(checkout))
-            env.pop("LOCAL_LLM_MANAGED_INSTANCE", None)
+            env = dict(os.environ, JS_MESH_ROOT=str(checkout))
+            env.pop("JS_MESH_MANAGED_INSTANCE", None)
             log_path = checkout / (name + ".log")
             print(f"{name}: starting isolated Embedding on {port}", flush=True)
             with log_path.open("wb") as log:

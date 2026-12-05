@@ -4,9 +4,9 @@ import json
 import uuid
 import unittest
 
-from local_llm_deploy.config import ConfigError, normalize_app
-from local_llm_deploy.gateway.js_video_devices import JsVideoStore
-from local_llm_deploy.gateway.remake_devices import RemakeStore
+from js_mesh.config import ConfigError, normalize_app
+from js_mesh.gateway.js_video_devices import JsVideoStore
+from js_mesh.gateway.remake_devices import RemakeStore
 from tests.gateway import test_gateway_app_registration as support
 
 

@@ -18,13 +18,13 @@ import time
 import unittest
 from unittest.mock import patch
 
-from local_llm_deploy.config import ProjectPaths
-from local_llm_deploy.services.common import (
+from js_mesh.config import ProjectPaths
+from js_mesh.services.common import (
     ServiceSettings, configure_service, make_handler, run_service,
 )
-from local_llm_deploy.services.embedding import EmbeddingHandler
-from local_llm_deploy.services.rerank import RerankHandler, RerankModel
-from local_llm_deploy.services.whisper import WhisperHandler, WhisperModel
+from js_mesh.services.embedding import EmbeddingHandler
+from js_mesh.services.rerank import RerankHandler, RerankModel
+from js_mesh.services.whisper import WhisperHandler, WhisperModel
 
 
 class Vectors(list):
@@ -255,7 +255,7 @@ class ServiceLifecycleTests(unittest.TestCase):
             custom_path = paths.root / "custom-installation"
             custom_path.mkdir()
             with patch.dict(os.environ, {"JINA_EMBED_PORT": "8234", "JINA_EMBED_HOST": "127.0.0.3",
-                                         "LOCAL_LLM_MODEL_DIR": str(custom_path)}):
+                                         "JS_MESH_MODEL_DIR": str(custom_path)}):
                 settings = configure_service(arguments, **options)
                 self.assertEqual((settings.port, settings.host, settings.model_dir), (8234, "127.0.0.3", custom_path))
                 settings = configure_service(arguments + ["--port", "8345", "--host", "127.0.0.4",
@@ -278,8 +278,8 @@ class ServiceLifecycleTests(unittest.TestCase):
                                       environment_prefix="JINA_EMBED")
 
     def test_imports_do_not_load_heavy_dependencies(self):
-        result = subprocess.run([sys.executable, "-c", "import sys; import local_llm_deploy.services.embedding; "
-            "import local_llm_deploy.services.rerank; import local_llm_deploy.services.whisper; "
+        result = subprocess.run([sys.executable, "-c", "import sys; import js_mesh.services.embedding; "
+            "import js_mesh.services.rerank; import js_mesh.services.whisper; "
             "assert not {'torch','transformers','mlx','mlx_whisper','rerank'}.intersection(sys.modules)"],
             capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -290,7 +290,7 @@ class ServiceLifecycleTests(unittest.TestCase):
             occupied.listen()
             paths = ProjectPaths(Path(directory))
             settings = ServiceSettings(paths, "fake", "alias", paths.models, "127.0.0.1", occupied.getsockname()[1], {})
-            with patch("local_llm_deploy.lifecycle.observe.publish_pid") as publish, patch("local_llm_deploy.lifecycle.observe.remove_pid") as remove:
+            with patch("js_mesh.lifecycle.observe.publish_pid") as publish, patch("js_mesh.lifecycle.observe.remove_pid") as remove:
                 with self.assertRaises(OSError):
                     run_service(make_handler(EmbeddingHandler, model=FakeEmbedding()), settings)
                 publish.assert_not_called()
@@ -298,8 +298,8 @@ class ServiceLifecycleTests(unittest.TestCase):
 
     def test_ready_record_is_published_after_bind_and_removed_on_exit(self):
         import fcntl
-        from local_llm_deploy.lifecycle.manager import instance_lock
-        from local_llm_deploy.lifecycle.types import LifecycleError
+        from js_mesh.lifecycle.manager import instance_lock
+        from js_mesh.lifecycle.types import LifecycleError
 
         with tempfile.TemporaryDirectory() as directory:
             paths = ProjectPaths(Path(directory))
@@ -329,7 +329,7 @@ class ServiceLifecycleTests(unittest.TestCase):
                     pass
                 raise KeyboardInterrupt
 
-            with patch.dict(os.environ, {"LOCAL_LLM_MANAGED_INSTANCE": "0"}):
+            with patch.dict(os.environ, {"JS_MESH_MANAGED_INSTANCE": "0"}):
                 with patch.object(ThreadingHTTPServer, "serve_forever", running):
                     run_service(load_handler, settings)
             self.assertFalse((paths.run / "fake.pid").exists())
@@ -342,7 +342,7 @@ class ServiceLifecycleTests(unittest.TestCase):
             def load_handler():
                 raise ImportError("fake missing runtime")
 
-            with patch.dict(os.environ, {"LOCAL_LLM_MANAGED_INSTANCE": "0"}):
+            with patch.dict(os.environ, {"JS_MESH_MANAGED_INSTANCE": "0"}):
                 with self.assertRaises(ImportError):
                     run_service(load_handler, settings)
             self.assertFalse((paths.run / "fake.pid").exists())
@@ -361,9 +361,9 @@ class ServiceLifecycleTests(unittest.TestCase):
                 listeners.append(server)
                 return server
 
-            with patch.dict(os.environ, {"LOCAL_LLM_MANAGED_INSTANCE": "0"}, clear=True):
-                with patch("local_llm_deploy.services.common.ThreadingHTTPServer", listener):
-                    with patch("local_llm_deploy.lifecycle.observe.publish_pid", side_effect=ValueError("already owned")):
+            with patch.dict(os.environ, {"JS_MESH_MANAGED_INSTANCE": "0"}, clear=True):
+                with patch("js_mesh.services.common.ThreadingHTTPServer", listener):
+                    with patch("js_mesh.lifecycle.observe.publish_pid", side_effect=ValueError("already owned")):
                         with self.assertRaisesRegex(ValueError, "already owned"):
                             run_service(make_handler(EmbeddingHandler, model=FakeEmbedding()), settings)
             self.assertEqual(record.read_text(), "existing ownership record")
@@ -373,9 +373,9 @@ class ServiceLifecycleTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             paths = ProjectPaths(Path(directory))
             settings = ServiceSettings(paths, "fake", "alias", paths.models, "127.0.0.1", 0, {})
-            with patch.dict(os.environ, {"LOCAL_LLM_MANAGED_INSTANCE": "1"}):
+            with patch.dict(os.environ, {"JS_MESH_MANAGED_INSTANCE": "1"}):
                 with patch.object(ThreadingHTTPServer, "serve_forever", side_effect=KeyboardInterrupt):
-                    with patch("local_llm_deploy.lifecycle.observe.publish_pid") as publish, patch("local_llm_deploy.lifecycle.observe.remove_pid") as remove:
+                    with patch("js_mesh.lifecycle.observe.publish_pid") as publish, patch("js_mesh.lifecycle.observe.remove_pid") as remove:
                         run_service(make_handler(EmbeddingHandler, model=FakeEmbedding()), settings)
                         publish.assert_not_called()
                         remove.assert_not_called()
@@ -384,8 +384,8 @@ class ServiceLifecycleTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             paths = ProjectPaths(Path(directory))
             settings = ServiceSettings(paths, "fake", "alias", paths.models, "127.0.0.1", 0, {})
-            with patch.dict(os.environ, {"LOCAL_LLM_MANAGED_INSTANCE": "1", "API_KEY_FILE": "missing-key"}, clear=True):
-                with patch("local_llm_deploy.services.common.ThreadingHTTPServer") as listener:
+            with patch.dict(os.environ, {"JS_MESH_MANAGED_INSTANCE": "1", "API_KEY_FILE": "missing-key"}, clear=True):
+                with patch("js_mesh.services.common.ThreadingHTTPServer") as listener:
                     with self.assertRaisesRegex(ValueError, "API key file does not exist"):
                         run_service(make_handler(EmbeddingHandler, model=FakeEmbedding()), settings)
                     listener.assert_not_called()
@@ -401,7 +401,7 @@ class ServiceLifecycleTests(unittest.TestCase):
                 self.assertIsNone(server.RequestHandlerClass.api_key)
                 raise KeyboardInterrupt
 
-            with patch.dict(os.environ, {"LOCAL_LLM_MANAGED_INSTANCE": "1", "API_KEY_FILE": "custom.key"}, clear=True):
+            with patch.dict(os.environ, {"JS_MESH_MANAGED_INSTANCE": "1", "API_KEY_FILE": "custom.key"}, clear=True):
                 with patch.object(ThreadingHTTPServer, "serve_forever", running):
                     run_service(make_handler(EmbeddingHandler, model=FakeEmbedding()), settings)
                 with patch.dict(os.environ, {"API_KEY": "explicit-test-key"}):
@@ -457,7 +457,7 @@ class FFmpegLauncherTests(unittest.TestCase):
             executable.chmod(0o755)
             (root / "imageio_ffmpeg.py").write_text(f"def get_ffmpeg_exe():\n    return {str(executable)!r}\n")
             launcher = Path(__file__).resolve().parents[2] / "tools/ffmpeg"
-            env = {**os.environ, "LOCAL_LLM_FFMPEG_PYTHON": sys.executable, "PYTHONPATH": directory}
+            env = {**os.environ, "JS_MESH_FFMPEG_PYTHON": sys.executable, "PYTHONPATH": directory}
             arguments = ["-i", "file with spaces.wav", "-metadata", "title=你好", "-"]
             with subprocess.Popen([str(launcher), *arguments], cwd=directory, env=env,
                                   stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) as process:
@@ -470,7 +470,7 @@ class FFmpegLauncherTests(unittest.TestCase):
             root = Path(directory)
             launcher = Path(__file__).resolve().parents[2] / "tools/ffmpeg"
             (root / "imageio_ffmpeg.py").write_text(f"def get_ffmpeg_exe():\n    return {str(launcher)!r}\n")
-            env = {**os.environ, "LOCAL_LLM_FFMPEG_PYTHON": sys.executable, "PYTHONPATH": directory}
+            env = {**os.environ, "JS_MESH_FFMPEG_PYTHON": sys.executable, "PYTHONPATH": directory}
             result = subprocess.run([str(launcher), "-version"], env=env, capture_output=True, text=True, timeout=5)
             self.assertEqual(result.returncode, 1)
             self.assertIn("points back", result.stderr)
@@ -480,10 +480,10 @@ class FFmpegLauncherTests(unittest.TestCase):
         calls = []
 
         def transcribe(*args, **kwargs):
-            calls.append(os.environ.get("LOCAL_LLM_FFMPEG_PYTHON"))
+            calls.append(os.environ.get("JS_MESH_FFMPEG_PYTHON"))
             return {"text": ""}
 
-        with patch.dict(os.environ, {"LOCAL_LLM_FFMPEG_PYTHON": "old-python"}):
+        with patch.dict(os.environ, {"JS_MESH_FFMPEG_PYTHON": "old-python"}):
             with patch.dict(sys.modules, {"mlx_whisper": SimpleNamespace(transcribe=transcribe)}):
                 WhisperModel("fake-model")
             self.assertEqual(calls, [sys.executable])
@@ -492,7 +492,7 @@ class FFmpegLauncherTests(unittest.TestCase):
 class ServiceSmokeRunnerTests(unittest.TestCase):
     def test_live_runner_checks_all_protocols_without_exposing_key(self):
         from tests.smoke.services import main as smoke_main
-        from local_llm_deploy.services.common import parse_multipart_form
+        from js_mesh.services.common import parse_multipart_form
 
         with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {}, clear=True):
             root = Path(directory)

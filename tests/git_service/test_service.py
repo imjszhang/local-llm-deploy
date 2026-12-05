@@ -10,10 +10,10 @@ import unittest
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-from local_llm_deploy.config import ProjectPaths
-from local_llm_deploy.git_service.config import ConfigStore, GitConfigError, ensure_secrets
-from local_llm_deploy.git_service.server import make_server
-from local_llm_deploy.git_service.store import GitError, GitStore
+from js_mesh.config import ProjectPaths
+from js_mesh.git_service.config import ConfigStore, GitConfigError, ensure_secrets
+from js_mesh.git_service.server import make_server
+from js_mesh.git_service.store import GitError, GitStore
 
 
 class StoreTests(unittest.TestCase):
@@ -267,7 +267,7 @@ class ServerTests(unittest.TestCase):
 
 class HostingTests(unittest.TestCase):
     def test_lost_create_response_reconciles_existing_private_repository(self):
-        from local_llm_deploy.git_service.hosting import GiteaClient
+        from js_mesh.git_service.hosting import GiteaClient
         client = GiteaClient({'public_url': 'http://127.0.0.1:3001', 'api_token_file': '/unused'})
         calls = []
         repository = {'id': 7, 'name': 'code', 'owner': {'login': 'owner'}, 'private': True,
@@ -290,7 +290,7 @@ class HostingTests(unittest.TestCase):
         self.assertEqual(calls[-1], ('GET', '/repos/owner/code'))
 
     def test_summary_uses_stable_repository_id_after_rename(self):
-        from local_llm_deploy.git_service.hosting import GiteaClient
+        from js_mesh.git_service.hosting import GiteaClient
         client = GiteaClient({'public_url': 'http://127.0.0.1:3001', 'api_token_file': '/unused'})
         calls = []
 

@@ -6,12 +6,12 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from local_llm_deploy.config import (
+from js_mesh.config import (
     ConfigError, ProjectPaths, dump_registry, load_catalog, load_models, load_proxies, load_specs,
     normalize_models, normalize_proxy, normalize_registry,
 )
-from local_llm_deploy.registry import Registry
-from local_llm_deploy.storage import atomic_json
+from js_mesh.registry import Registry
+from js_mesh.storage import atomic_json
 
 
 def proxy_cfg(**overrides):

@@ -8,7 +8,7 @@
 
 ### 后端 (Python)
 
-**文件：`src/local_llm_deploy/gateway/agents_api.py` (395 行)**
+**文件：`src/js_mesh/gateway/agents_api.py` (395 行)**
 
 - **AgentCollector** 基类：负责采集单个 agent 类型的会话数据
 - **ClaudeCodeCollector**：
@@ -112,14 +112,14 @@ frontend/
 ### 集成到 Gateway
 
 **修改文件：**
-1. `src/local_llm_deploy/gateway/app.py`：
+1. `src/js_mesh/gateway/app.py`：
    - 导入 `AgentMonitor`
    - 在 `GatewayContext.__init__()` 中初始化并启动 monitor
    - 添加路由：`/agents-api/v1/snapshot` 和 `/agents-api/v1/stream`
    - 实现 WebSocket 握手和帧发送
    - 更新静态文件缓存规则：支持 `/agents.html` 和 `/agent-assets/`
 
-2. `src/local_llm_deploy/gateway/auth.py`：
+2. `src/js_mesh/gateway/auth.py`：
    - 允许 console session 访问 agents API 端点
 
 ## 使用方法
@@ -127,8 +127,8 @@ frontend/
 ### 1. 启动 Gateway
 
 ```bash
-cd /Users/jszhang/github/my/local-llm-deploy
-python3 -m src.local_llm_deploy.gateway.app --host 0.0.0.0 --port 8888
+cd /Users/jszhang/github/my/js-mesh
+python3 -m src.js_mesh.gateway.app --host 0.0.0.0 --port 8888
 ```
 
 ### 2. 访问监控界面
@@ -289,7 +289,7 @@ npm run build:agents
 ## 文件清单
 
 **新增文件：**
-- `src/local_llm_deploy/gateway/agents_api.py` (395 行)
+- `src/js_mesh/gateway/agents_api.py` (395 行)
 - `frontend/agents.html`
 - `frontend/vite.agents.config.ts`
 - `frontend/scripts/export-agents.mjs`
@@ -300,8 +300,8 @@ npm run build:agents
 - `frontend/src/agents/types.ts` (38 行)
 
 **修改文件：**
-- `src/local_llm_deploy/gateway/app.py` (+97 行)
-- `src/local_llm_deploy/gateway/auth.py` (+2 行)
+- `src/js_mesh/gateway/app.py` (+97 行)
+- `src/js_mesh/gateway/auth.py` (+2 行)
 - `frontend/package.json` (添加 scripts)
 
 **构建产物：**

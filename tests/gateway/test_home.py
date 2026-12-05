@@ -4,7 +4,7 @@ from __future__ import annotations
 import unittest
 from types import SimpleNamespace
 
-from local_llm_deploy.gateway.home import render_home
+from js_mesh.gateway.home import render_home
 
 
 class HomePageTests(unittest.TestCase):

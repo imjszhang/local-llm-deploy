@@ -3,8 +3,8 @@ import subprocess
 import tempfile
 import unittest
 
-from local_llm_deploy.git_agent.workspace import GitWorkspace, GitError, GitUncertain, validate_remote
-from local_llm_deploy.git_agent.journal import Journal
+from js_mesh.git_agent.workspace import GitWorkspace, GitError, GitUncertain, validate_remote
+from js_mesh.git_agent.journal import Journal
 
 
 class WorkspaceTests(unittest.TestCase):

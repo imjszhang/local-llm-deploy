@@ -8,8 +8,8 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from local_llm_deploy.config import ConfigError, ProjectPaths, normalize_models
-from local_llm_deploy.registry import Registry, main as registry_main
+from js_mesh.config import ConfigError, ProjectPaths, normalize_models
+from js_mesh.registry import Registry, main as registry_main
 
 
 class ConfigValidationTests(unittest.TestCase):

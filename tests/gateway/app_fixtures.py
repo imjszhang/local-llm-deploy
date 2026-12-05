@@ -1,7 +1,7 @@
 """Registered app specs for gateway tests. Not mixed with proxy fixtures."""
 from __future__ import annotations
 
-from local_llm_deploy.config import normalize_app
+from js_mesh.config import normalize_app
 
 
 def knowledge_app(upstream, key='knowledge', alias='知识库'):

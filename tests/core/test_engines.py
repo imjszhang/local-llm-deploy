@@ -9,8 +9,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from local_llm_deploy.config import ConfigError, ProjectPaths
-from local_llm_deploy.engines import load_profiles, main, register_profile, resolve_engine, use_profile
+from js_mesh.config import ConfigError, ProjectPaths
+from js_mesh.engines import load_profiles, main, register_profile, resolve_engine, use_profile
 
 
 class EngineTests(unittest.TestCase):

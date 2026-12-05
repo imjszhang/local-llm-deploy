@@ -9,13 +9,13 @@ import threading
 from types import SimpleNamespace
 import unittest
 
-from local_llm_deploy.config import ProjectPaths, normalize_app, normalize_models, normalize_proxy
-from local_llm_deploy.gateway.app import GatewayContext, create_server
-from local_llm_deploy.gateway.discovery import Backend
-from local_llm_deploy.gateway.guide import build_guide, render_guide, wants_html
-from local_llm_deploy.gateway.mcp_guide import MCPGuide
-from local_llm_deploy.gateway.settings import GatewaySettings
-from local_llm_deploy.mcp_hub.config import HubConfigStore, default_config
+from js_mesh.config import ProjectPaths, normalize_app, normalize_models, normalize_proxy
+from js_mesh.gateway.app import GatewayContext, create_server
+from js_mesh.gateway.discovery import Backend
+from js_mesh.gateway.guide import build_guide, render_guide, wants_html
+from js_mesh.gateway.mcp_guide import MCPGuide
+from js_mesh.gateway.settings import GatewaySettings
+from js_mesh.mcp_hub.config import HubConfigStore, default_config
 
 
 class GuideContentTests(unittest.TestCase):

@@ -3,20 +3,20 @@
   "entry": "agents.html",
   "files": [
     {
-      "path": "agent-assets/agents-5hsl6qcS.js",
-      "sha256": "639728a240627b69a381d0834465f9a309ebf8ef1ab4922dec8506a588ebc92b",
-      "bytes": 536511,
-      "gzip_bytes": 134836
+      "path": "agent-assets/agents-QHVUVChb.js",
+      "sha256": "48194e964a5dbdf937679561f54ab4cd6e93345519410d27c06f589f87f8167e",
+      "bytes": 536509,
+      "gzip_bytes": 134835
     },
     {
       "path": "agents.html",
-      "sha256": "6208006a97454e700a3075bca8fe2c92e4c61e876a7d60563b6fe97b63bdf33b",
-      "bytes": 1235,
-      "gzip_bytes": 659
+      "sha256": "818caa6507517ffa27eb5916b300d741e4460b381396816964233ddd6ef732a9",
+      "bytes": 1233,
+      "gzip_bytes": 660
     }
   ],
   "gzip": {
-    "javascript": 134836,
+    "javascript": 134835,
     "css": 0
   }
 }

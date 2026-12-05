@@ -7,9 +7,9 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from local_llm_deploy.config import ProjectPaths, normalize_models
-from local_llm_deploy.gateway.discovery import Discovery
-from local_llm_deploy.gateway.settings import GatewaySettings
+from js_mesh.config import ProjectPaths, normalize_models
+from js_mesh.gateway.discovery import Discovery
+from js_mesh.gateway.settings import GatewaySettings
 
 
 class DiscoveryTests(unittest.TestCase):
@@ -95,7 +95,7 @@ class DiscoveryTests(unittest.TestCase):
             self.assertEqual(checked, [('127.0.0.1', 8123, 'Bearer fake-health-key')])
 
     def test_registry_refresh_preserves_old_snapshot_on_invalid_update(self):
-        from local_llm_deploy.gateway.app import GatewayContext
+        from js_mesh.gateway.app import GatewayContext
         class FakeDiscovery:
             def update_specs(self, specs):
                 self.specs = specs
@@ -173,7 +173,7 @@ class DiscoveryTests(unittest.TestCase):
                     'models': [{'name': 'tag:latest'}, {'name': 'dynamic:latest'}]}
                 return io.BytesIO(json.dumps(payload).encode())
             discovery = Discovery(paths, specs, GatewaySettings(), observe=lambda *args: {})
-            with patch('local_llm_deploy.gateway.discovery.urlopen', side_effect=response):
+            with patch('js_mesh.gateway.discovery.urlopen', side_effect=response):
                 models = discovery.models()
             self.assertEqual(checked, ['Bearer ollama-fixture'] * 3)
             self.assertEqual(models['ollama-chat'].credentials.key(), 'ollama-fixture')

@@ -13,11 +13,11 @@ import time
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from local_llm_deploy.config import ProjectPaths, normalize_models, normalize_proxy
-from local_llm_deploy.gateway.app import GatewayContext, create_server
-from local_llm_deploy.gateway.discovery import Backend
-from local_llm_deploy.gateway.proxies import path_allowed, parse_service_request
-from local_llm_deploy.gateway.settings import GatewaySettings
+from js_mesh.config import ProjectPaths, normalize_models, normalize_proxy
+from js_mesh.gateway.app import GatewayContext, create_server
+from js_mesh.gateway.discovery import Backend
+from js_mesh.gateway.proxies import path_allowed, parse_service_request
+from js_mesh.gateway.settings import GatewaySettings
 
 
 class FakeState:

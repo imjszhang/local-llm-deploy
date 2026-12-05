@@ -8,8 +8,8 @@ import sys
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 import bootstrap  # noqa: E402,F401
-from local_llm_deploy.gateway.device_install import install, prepare, summary  # noqa: E402
-from local_llm_deploy.gateway.routing import RoutingError  # noqa: E402
+from js_mesh.gateway.device_install import install, prepare, summary  # noqa: E402
+from js_mesh.gateway.routing import RoutingError  # noqa: E402
 
 
 def main():

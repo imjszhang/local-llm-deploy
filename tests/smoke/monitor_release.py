@@ -80,14 +80,14 @@ import json, signal, sys
 from pathlib import Path
 root, control, backend_port, gateway_port = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve(), int(sys.argv[3]), int(sys.argv[4])
 sys.path.insert(0, str(root / 'src'))
-import local_llm_deploy
-assert (root / 'src') in Path(local_llm_deploy.__file__).resolve().parents
-from local_llm_deploy.config import ProjectPaths, load_specs
-from local_llm_deploy.gateway.app import GatewayContext, create_server
-from local_llm_deploy.gateway.discovery import Discovery
-from local_llm_deploy.gateway.monitoring import Monitoring
-from local_llm_deploy.gateway.scheduling import Scheduler
-from local_llm_deploy.gateway.settings import GatewaySettings
+import js_mesh
+assert (root / 'src') in Path(js_mesh.__file__).resolve().parents
+from js_mesh.config import ProjectPaths, load_specs
+from js_mesh.gateway.app import GatewayContext, create_server
+from js_mesh.gateway.discovery import Discovery
+from js_mesh.gateway.monitoring import Monitoring
+from js_mesh.gateway.scheduling import Scheduler
+from js_mesh.gateway.settings import GatewaySettings
 paths = ProjectPaths(root)
 settings = GatewaySettings(ollama_host='http://127.0.0.1:' + str(backend_port), ollama_auto_discover=False,
                            knowledge_url='http://127.0.0.1:' + str(backend_port) + '/knowledge',
@@ -103,11 +103,11 @@ context = GatewayContext(paths, specs=specs, discovery=discovery, settings=setti
                          scheduler=scheduler, monitoring=monitoring,
                          apps=knowledge_app(settings.knowledge_url))
 if hasattr(context, 'monitor_api'):
-    from local_llm_deploy.gateway.monitor_api import MonitorAPI
+    from js_mesh.gateway.monitor_api import MonitorAPI
     context.monitor_api.close()
     context.monitor_api = MonitorAPI(context, system_collector=lambda: dict(system))
 server = create_server(context, host='127.0.0.1', port=gateway_port)
-control.write_text(json.dumps({'port': server.server_port, 'module': str(Path(local_llm_deploy.__file__).resolve()),
+control.write_text(json.dumps({'port': server.server_port, 'module': str(Path(js_mesh.__file__).resolve()),
                                'python': sys.version.split()[0]}))
 def stop(signum, frame):
     raise SystemExit(0)
@@ -200,7 +200,7 @@ def run_stage(name, source, active, temporary, backend_port, port, candidate):
     env = {'PATH': os.defpath, 'PYTHONDONTWRITEBYTECODE': '1', 'PYTHONNOUSERSITE': '1',
            'TMPDIR': str(temporary)}
     result = {'name': name, 'candidate': candidate, 'source': source_digest(active), 'assets': [], 'checks': [], 'cleanup': {}}
-    has_v1 = (active / 'src/local_llm_deploy/gateway/monitor_api.py').is_file()
+    has_v1 = (active / 'src/js_mesh/gateway/monitor_api.py').is_file()
     has_manifest = (active / 'static/monitor-manifest.json').is_file()
     process = None
     actual_port = port
@@ -322,7 +322,7 @@ def main(argv=None):
                   'system': 'injected fixture', 'node_required': False, 'active_deployment_mutated': False}}
     temporary_path = None
     try:
-        with tempfile.TemporaryDirectory(prefix='local-llm-monitor-release-') as temporary_name:
+        with tempfile.TemporaryDirectory(prefix='js-mesh-monitor-release-') as temporary_name:
             temporary = temporary_path = Path(temporary_name)
             old, new, active = temporary / 'previous', temporary / 'candidate', temporary / 'active'
             old.mkdir()

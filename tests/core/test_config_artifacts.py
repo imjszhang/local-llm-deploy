@@ -10,13 +10,13 @@ import tempfile
 import unittest
 from unittest import mock
 
-from local_llm_deploy.config import ConfigError, ProjectPaths, load_env_file, load_models, load_specs, normalize_models
-from local_llm_deploy.registry import Registry
-from local_llm_deploy.artifacts.paths import chat_weights_complete, primary_model_file, resolve_installation, resolve_target_dir, weights_complete
-from local_llm_deploy.artifacts.manifest import Manifest
-from local_llm_deploy.artifacts.download import plan_download, execute_download
-from local_llm_deploy.artifacts.inventory import installations, removal_plan, remove_installations
-from local_llm_deploy.storage import atomic_json
+from js_mesh.config import ConfigError, ProjectPaths, load_env_file, load_models, load_specs, normalize_models
+from js_mesh.registry import Registry
+from js_mesh.artifacts.paths import chat_weights_complete, primary_model_file, resolve_installation, resolve_target_dir, weights_complete
+from js_mesh.artifacts.manifest import Manifest
+from js_mesh.artifacts.download import plan_download, execute_download
+from js_mesh.artifacts.inventory import installations, removal_plan, remove_installations
+from js_mesh.storage import atomic_json
 
 
 def chat_config(**overrides):
@@ -172,7 +172,7 @@ class ArtifactTests(unittest.TestCase):
         self.assertEqual(plan.revision, "b2")
 
     def test_live_shared_weight_cannot_be_removed_or_overwritten(self):
-        from local_llm_deploy.lifecycle.observe import write_pid
+        from js_mesh.lifecycle.observe import write_pid
         selected = self.weights()
         atomic_json(self.paths.registry, {"chat": chat_config(), "other": chat_config(alias="other-alias")})
         write_pid(self.paths.run / "other.pid", os.getpid(), 8123, "other-alias", metadata={"ready": True})
@@ -184,7 +184,7 @@ class ArtifactTests(unittest.TestCase):
         self.assertTrue(selected.is_dir())
 
     def test_live_configured_path_is_listed_and_protected_with_legacy_pid(self):
-        from local_llm_deploy.lifecycle.observe import write_pid
+        from js_mesh.lifecycle.observe import write_pid
         selected = self.weights("configured")
         atomic_json(self.paths.registry, {"chat": chat_config(model_path="models/configured")})
         spec = load_specs(self.paths.registry)["chat"]
@@ -234,12 +234,12 @@ class ArtifactTests(unittest.TestCase):
             self.assertFalse(weights_complete(spec, path))
 
     def test_fresh_launchagent_explicit_weights_are_protected_without_pid_file(self):
-        from local_llm_deploy.lifecycle.types import InstanceObservation
+        from js_mesh.lifecycle.types import InstanceObservation
         selected = self.weights("explicit-launchd")
         Manifest(self.paths).record("chat", "Q4", selected)
         instance = InstanceObservation("not-in-registry", os.getpid(), 8123, "agent", "starting",
                                        "launchd", model_path=str(selected))
-        with mock.patch("local_llm_deploy.lifecycle.observe.observe_instances", return_value={instance.key: instance}):
+        with mock.patch("js_mesh.lifecycle.observe.observe_instances", return_value={instance.key: instance}):
             with self.assertRaises(ConfigError):
                 remove_installations(self.spec, self.paths, explicit=selected)
         self.assertTrue(selected.exists())

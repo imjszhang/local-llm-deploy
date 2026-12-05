@@ -23,10 +23,10 @@ from types import SimpleNamespace
 import urllib.request
 import wave
 
-from local_llm_deploy.config import ProjectPaths, load_models, normalize_models, project_paths
-from local_llm_deploy.backends import build_gateway, build_service
-from local_llm_deploy.lifecycle.manager import start_service, stop_service
-from local_llm_deploy.lifecycle.process import terminate
+from js_mesh.config import ProjectPaths, load_models, normalize_models, project_paths
+from js_mesh.backends import build_gateway, build_service
+from js_mesh.lifecycle.manager import start_service, stop_service
+from js_mesh.lifecycle.process import terminate
 
 
 def free_port():
@@ -52,14 +52,14 @@ def main(argv=None):
         active = json.load(response)
     if any(lane.get("active", 0) or lane.get("waiting", 0) for lane in active.get("lanes", {}).values()):
         parser.error("existing gateway is busy; retry after its requests finish")
-    from local_llm_deploy.artifacts.paths import resolve_installation
+    from js_mesh.artifacts.paths import resolve_installation
     source_specs = normalize_models(original)
     targets = [("jina-embed", "embedding", args.embedding_python),
                ("jina-rerank-mlx", "rerank", args.rerank_python),
                ("whisper-large-v3", "whisper", args.whisper_python)]
     previous_env = dict(os.environ)
     records = []
-    with tempfile.TemporaryDirectory(prefix="local-llm-real-smoke-") as temp:
+    with tempfile.TemporaryDirectory(prefix="js-mesh-real-smoke-") as temp:
         paths = ProjectPaths(Path(temp))
         os.chmod(paths.root, 0o700)
         raw = {}
@@ -69,17 +69,17 @@ def main(argv=None):
                        runtime={"python": os.path.abspath(python), "management": "process", "ready_timeout": 180})
             raw[key] = cfg
             (paths.root / f"serve_{module}.py").write_text(
-                f"from local_llm_deploy.services.{module} import main\nraise SystemExit(main())\n")
+                f"from js_mesh.services.{module} import main\nraise SystemExit(main())\n")
         chat = dict(original[args.chat_model], type="external", backend="external_http", management="external")
         raw[args.chat_model] = chat
         paths.registry.write_text(json.dumps(raw))
-        (paths.root / "serve-ui.py").write_text("from local_llm_deploy.gateway.app import main\nraise SystemExit(main())\n")
+        (paths.root / "serve-ui.py").write_text("from js_mesh.gateway.app import main\nraise SystemExit(main())\n")
         paths.static.symlink_to(source.static, target_is_directory=True)
         (paths.root / "tools").symlink_to(source.root / "tools", target_is_directory=True)
         if source.api_key.is_file():
             shutil.copyfile(source.api_key, paths.api_key)
             paths.api_key.chmod(0o600)
-        os.environ.update(LOCAL_LLM_ROOT=str(paths.root), OLLAMA_AUTO_DISCOVER="0",
+        os.environ.update(JS_MESH_ROOT=str(paths.root), OLLAMA_AUTO_DISCOVER="0",
                           API_PROXY_TIMEOUT="180", QUEUE_TIMEOUT="180")
         specs = normalize_models(raw)
         started = []

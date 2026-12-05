@@ -2,8 +2,8 @@
 from __future__ import annotations
 
 import unittest
-from local_llm_deploy.gateway.scheduling import Scheduler, QueueFull, BackendUncertain, estimate_kv_tokens
-from local_llm_deploy.gateway.settings import GatewaySettings
+from js_mesh.gateway.scheduling import Scheduler, QueueFull, BackendUncertain, estimate_kv_tokens
+from js_mesh.gateway.settings import GatewaySettings
 
 
 class SchedulingTests(unittest.TestCase):

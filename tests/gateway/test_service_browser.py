@@ -5,8 +5,8 @@ from email.message import Message
 from types import SimpleNamespace
 import unittest
 
-from local_llm_deploy.config import normalize_proxy
-from local_llm_deploy.gateway.service_browser import (
+from js_mesh.config import normalize_proxy
+from js_mesh.gateway.service_browser import (
     ServiceWriter, browser_authorized, local_browser_navigation, session_cookie, upstream_headers,
 )
 

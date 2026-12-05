@@ -9,15 +9,15 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from local_llm_deploy.backends.builders import build_git_service, build_gitea
-from local_llm_deploy.cli import main
-from local_llm_deploy.config import ProjectPaths
-from local_llm_deploy.git_service.config import ConfigStore
-from local_llm_deploy.git_service.controller import GitController
-from local_llm_deploy.git_service.gitea_controller import GiteaController
-from local_llm_deploy.git_service.install import install, upgrade
-from local_llm_deploy.lifecycle.runner import encode_spec, decode_spec
-from local_llm_deploy.lifecycle.types import LifecycleError
+from js_mesh.backends.builders import build_git_service, build_gitea
+from js_mesh.cli import main
+from js_mesh.config import ProjectPaths
+from js_mesh.git_service.config import ConfigStore
+from js_mesh.git_service.controller import GitController
+from js_mesh.git_service.gitea_controller import GiteaController
+from js_mesh.git_service.install import install, upgrade
+from js_mesh.lifecycle.runner import encode_spec, decode_spec
+from js_mesh.lifecycle.types import LifecycleError
 
 
 class GitLifecycleTests(unittest.TestCase):
@@ -55,11 +55,11 @@ class GitLifecycleTests(unittest.TestCase):
         self.assertTrue(decode_spec(json.dumps(old)).requires_model_registry)
 
     def test_runner_skips_broken_registry_for_core_service(self):
-        from local_llm_deploy.lifecycle import runner
+        from js_mesh.lifecycle import runner
         spec = build_git_service(self.paths, validate=False)
         self.paths.registry.write_text('invalid')
         with patch.dict('os.environ', {runner.PAYLOAD_ENV: encode_spec(spec)}), patch(
-                'local_llm_deploy.lifecycle.manager.foreground_service', return_value=0) as foreground:
+                'js_mesh.lifecycle.manager.foreground_service', return_value=0) as foreground:
             self.assertEqual(runner.main(), 0)
             self.assertEqual(foreground.call_args.kwargs['models'], {})
 
@@ -97,7 +97,7 @@ class GitLifecycleTests(unittest.TestCase):
 
     def test_bad_restart_does_not_stop_running_service(self):
         with patch.object(GitController, '_build', side_effect=ValueError('invalid')), patch(
-                'local_llm_deploy.git_service.controller.stop_service') as stop:
+                'js_mesh.git_service.controller.stop_service') as stop:
             with self.assertRaises(ValueError):
                 GitController(self.paths).restart()
             stop.assert_not_called()
@@ -111,7 +111,7 @@ class GitLifecycleTests(unittest.TestCase):
     def test_upgrade_rejects_unverified_candidate_before_backup_or_stop(self):
         candidate = self.paths.root / 'candidate'
         candidate.write_text('not a verified binary')
-        with patch('local_llm_deploy.git_service.backup.create_backup') as backup, patch.object(
+        with patch('js_mesh.git_service.backup.create_backup') as backup, patch.object(
                 GiteaController, 'stop') as stop:
             with self.assertRaisesRegex(LifecycleError, '摘要'):
                 upgrade(self.paths, binary=candidate, version='28.4.1', sha256='0' * 64,
@@ -125,7 +125,7 @@ class GitLifecycleTests(unittest.TestCase):
             build_gitea(self.paths, argparse.Namespace(port=3200), validate=False)
 
     def test_gitea_rejects_config_drift_before_restart_stops(self):
-        from local_llm_deploy.git_service.install import _ini
+        from js_mesh.git_service.install import _ini
         store = ConfigStore(self.paths)
         raw = store.load()
         ini = Path(raw["gitea"]["work_path"]) / "custom/conf/app.ini"
@@ -133,7 +133,7 @@ class GitLifecycleTests(unittest.TestCase):
         ini.write_text(_ini(raw))
         raw["gitea"]["http_port"] += 1
         store.save(raw)
-        with patch("local_llm_deploy.git_service.controller.stop_service") as stop:
+        with patch("js_mesh.git_service.controller.stop_service") as stop:
             with self.assertRaisesRegex(LifecycleError, "不一致"):
                 GiteaController(self.paths).restart()
             stop.assert_not_called()
@@ -151,7 +151,7 @@ class GitLifecycleTests(unittest.TestCase):
 
 class GitBackupTests(unittest.TestCase):
     def test_modified_backup_is_rejected_before_restore_destination_created(self):
-        from local_llm_deploy.git_service.backup import restore_backup
+        from js_mesh.git_service.backup import restore_backup
         with tempfile.TemporaryDirectory() as directory:
             source = Path(directory) / 'backup'
             source.mkdir()
@@ -163,7 +163,7 @@ class GitBackupTests(unittest.TestCase):
             self.assertFalse(destination.exists())
 
     def test_unconfigured_backup_does_not_create_service_state(self):
-        from local_llm_deploy.git_service.backup import create_backup
+        from js_mesh.git_service.backup import create_backup
         with tempfile.TemporaryDirectory() as directory:
             paths = ProjectPaths(Path(directory) / 'source')
             with self.assertRaises(LifecycleError):
