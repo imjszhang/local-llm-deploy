@@ -13,6 +13,7 @@ import shutil
 import time
 from typing import Any
 import urllib.request
+from urllib.parse import urlsplit
 import uuid
 
 from .state import HubStateError
@@ -69,6 +70,23 @@ def find_value(value, key):
     return None
 
 
+def bridge_environment(spec, workspace):
+    """Keep local service traffic direct without bypassing public downloads."""
+    # Materialize system proxy settings before adding NO_PROXY: on macOS,
+    # a lone NO_PROXY environment entry suppresses system proxy discovery.
+    env = {key.upper() + '_PROXY': value for key, value in urllib.request.getproxies().items()
+           if key in ('http', 'https', 'all')}
+    env.update(spec.get('env', {}))
+    bypass = env.get('no_proxy', env.get('NO_PROXY', ''))
+    hosts = [item.strip() for item in bypass.split(',') if item.strip()]
+    for host in ('localhost', '127.0.0.1', '::1', urlsplit(spec['url']).hostname):
+        if host and host not in hosts:
+            hosts.append(host)
+    env.update(COMFYUI_URL=spec['url'], COMFY_PROJECT=str(workspace),
+               NO_PROXY=','.join(hosts), no_proxy=','.join(hosts))
+    return env
+
+
 class ComfyBridge:
     """One lazily started bridge; SDK owns subprocess pipes and shutdown.
 
@@ -94,8 +112,7 @@ class ComfyBridge:
         from fastmcp.client.transports import StdioTransport
         self.state = 'starting'
         self.workspace.mkdir(parents=True, exist_ok=True, mode=0o700)
-        env = {**self.spec.get('env', {}), 'COMFYUI_URL': self.spec['url'],
-               'COMFY_PROJECT': str(self.workspace), 'NO_PROXY': '*', 'no_proxy': '*'}
+        env = bridge_environment(self.spec, self.workspace)
         transport = StdioTransport(self.spec['command'], self.spec.get('args', []), env=env,
                                    cwd=str(self.workspace), keep_alive=False)
         try:

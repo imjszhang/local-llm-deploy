@@ -1,4 +1,4 @@
-"""Local AI agent monitoring: Claude Code, Codex, OpenClaw, Grok Bot.
+"""Local AI agent monitoring: Claude Code, Codex and other supported agents.
 
 Collects session activity from agent data directories, translates to a unified
 event model, and pushes updates via WebSocket. No upstream forwarding; this is

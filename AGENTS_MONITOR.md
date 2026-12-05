@@ -2,7 +2,7 @@
 
 ## 概述
 
-实时监控本地运行的 AI agents（Claude Code、Codex、OpenClaw、Grok Bot），将它们的活动可视化为一个虚拟办公楼。每个 agent 类型占据一层楼，每个活跃会话是一个低面卡通风格的"员工"坐在工位前工作。
+实时监控本地运行的 AI agents（Claude Code、Codex 等），将它们的活动可视化为一个虚拟办公楼。每个 agent 类型占据一层楼，每个活跃会话是一个低面卡通风格的"员工"坐在工位前工作。
 
 ## 已完成功能
 
@@ -219,17 +219,17 @@ npm run build:agents
 
 ## 扩展性
 
-### 添加新 Agent 类型（如 OpenClaw、Grok Bot）
+### 添加新 Agent 类型（以 Example Agent 为例）
 
 1. **在 `agents_api.py` 中添加新 Collector**：
    ```python
-   class OpenClawCollector(AgentCollector):
+   class ExampleAgentCollector(AgentCollector):
        def __init__(self):
-           super().__init__('openclaw')
-           self.openclaw_home = Path.home() / '.openclaw'
+           super().__init__('example_agent')
+           self.example_agent_home = Path.home() / '.example_agent'
        
        def _scan_sessions(self) -> list[Path]:
-           # 找到 OpenClaw 的会话文件
+           # 找到 Example Agent 的会话文件
            pass
        
        def _extract_events(self, records, session_id):
@@ -242,7 +242,7 @@ npm run build:agents
    self.collectors = [
        ClaudeCodeCollector(),
        CodexCollector(),
-       OpenClawCollector(),  # 新增
+       ExampleAgentCollector(),  # 新增
    ]
    ```
 
@@ -252,13 +252,13 @@ npm run build:agents
      { y: 0,  label: '档案室',     agentType: 'archive' },
      { y: 5,  label: 'Claude Code', agentType: 'claude-code' },
      { y: 10, label: 'Codex',       agentType: 'codex' },
-     { y: 15, label: 'OpenClaw',    agentType: 'openclaw' },  // 新增
+     { y: 15, label: 'Example Agent',    agentType: 'example_agent' },  // 新增
    ]
    
    const AGENT_COLORS = {
      'claude-code': 0xe07050,
      'codex': 0x8b5cf6,
-     'openclaw': 0x10b981,  // 新增：绿色
+     'example_agent': 0x10b981,  // 新增：绿色
    }
    ```
 

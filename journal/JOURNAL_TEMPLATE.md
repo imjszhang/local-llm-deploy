@@ -1,7 +1,7 @@
 # [标题：简明描述本次工作内容]
 
 > 日期：YYYY-MM-DD
-> 项目：[涉及的项目名称，如 js-cursor-agent、openclaw、js-knowledge-flomo]
+> 项目：[涉及的项目名称，如 js-cursor-agent、js-knowledge-collector、js-knowledge-flomo]
 > 类型：[选一个或组合] 架构设计 / 功能实现 / 问题排查 / 调研分析 / 升级迁移 / 技能开发
 > 来源：Cursor Agent 对话
 
@@ -78,7 +78,7 @@
    - 问题排查：bug 修复、性能问题、配置排错
    - 调研分析：技术选型、源码分析、可行性评估
    - 升级迁移：合并上游、版本升级、数据迁移
-   - 技能开发：OpenClaw skill 编写、cron 任务设计
+   - 技能开发：Project Agent 技能编写、周期任务设计
 
 3. 写作原则：
    - 重结论轻过程：先说"做了什么、为什么"，再展开细节

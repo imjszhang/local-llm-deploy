@@ -122,3 +122,9 @@ docs/                 部署、开发、架构、升级与验收文档
 打开 [模型对话工作区](http://127.0.0.1:8888/monitor/#/chat)，本机自动连接（远程访问需设置凭据），选择 Chat 模型即可多轮交流、调整参数、停止/重新生成、查看用量与导出测试记录。监控页模型详情也提供“进入对话”入口。
 
 会话自动保存到本机 `data/chat-history.sqlite3`，刷新或重启后可恢复；整个 `data/` 目录不提交 GitHub。凭据仍只存页面内存。保存范围与备份见 [会话存储](docs/chat-history.md)。停止接收不保证后端立即结束。操作及统计口径见 [前端使用说明](frontend/README.md#模型对话)。
+
+### 独立知识库入口
+
+`/knowledge/` 挂载独立运行的 js-knowledge-collector，默认上游为 `http://127.0.0.1:18790`，在 `models.json` 的 `knowledge.upstream` 中配置。先在 Collector 目录运行 `DB_PATH=/实际路径/data.db node cli/cli.js serve --host 127.0.0.1 --port 18790`，再验证 `/knowledge/api/v1/stats.json`；必须使用已有文章库。
+
+本机网页服务由 LaunchAgent `com.js-knowledge-collector.web` 管理，日志位于 `~/.js-knowledge-collector/logs/web.log`。它独立于采集和调度服务；只启动采集服务不会自动提供网页。修改挂载配置后，网关通常在 30 秒内刷新。

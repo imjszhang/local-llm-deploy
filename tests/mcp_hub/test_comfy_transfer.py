@@ -10,7 +10,7 @@ import unittest
 from unittest.mock import patch
 
 from local_llm_deploy.config import ProjectPaths
-from local_llm_deploy.mcp_hub.comfy import ComfyBridge, ComfyService, build_comfy_server
+from local_llm_deploy.mcp_hub.comfy import ComfyBridge, ComfyService, build_comfy_server, bridge_environment
 from local_llm_deploy.mcp_hub.state import HubState
 
 try:
@@ -18,6 +18,29 @@ try:
     SDK_AVAILABLE = True
 except ImportError:
     SDK_AVAILABLE = False
+
+
+class BridgeEnvironmentTests(unittest.TestCase):
+    def test_system_proxy_is_passed_to_bridge_child(self):
+        with patch('urllib.request.getproxies', return_value={'https': 'http://127.0.0.1:8081'}):
+            env = bridge_environment({'url': 'http://192.168.0.75:8188'}, '/tmp/workspace')
+        self.assertEqual(env['HTTPS_PROXY'], 'http://127.0.0.1:8081')
+        self.assertNotIn('*', env['NO_PROXY'])
+
+    def test_public_downloads_use_proxy_while_comfy_stays_direct(self):
+        env = bridge_environment({'url': 'http://192.168.0.75:8188',
+                                  'env': {'HTTPS_PROXY': 'http://127.0.0.1:8081',
+                                          'NO_PROXY': 'internal.example'}}, '/tmp/workspace')
+        self.assertEqual(env['HTTPS_PROXY'], 'http://127.0.0.1:8081')
+        self.assertEqual(env['NO_PROXY'], env['no_proxy'])
+        with patch.dict('os.environ', env, clear=True):
+            import urllib.request
+            self.assertTrue(urllib.request.proxy_bypass_environment('192.168.0.75:8188'))
+            self.assertTrue(urllib.request.proxy_bypass_environment('localhost:8188'))
+            self.assertTrue(urllib.request.proxy_bypass_environment('internal.example'))
+            self.assertFalse(urllib.request.proxy_bypass_environment('raw.githubusercontent.com'))
+        default = bridge_environment({'url': 'http://192.168.0.75:8188'}, '/tmp/workspace')
+        self.assertNotIn('*', default['NO_PROXY'])
 
 
 class TransferBridge:

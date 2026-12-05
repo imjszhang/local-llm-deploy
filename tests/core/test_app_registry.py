@@ -19,7 +19,7 @@ def knowledge_cfg(**overrides):
         "type": "app",
         "kind": "knowledge",
         "alias": "知识库",
-        "upstream": "http://127.0.0.1:18789/plugins/js-knowledge",
+        "upstream": "http://127.0.0.1:18790",
     }
     cfg.update(overrides)
     return cfg

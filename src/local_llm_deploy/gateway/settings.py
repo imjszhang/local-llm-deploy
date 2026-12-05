@@ -44,7 +44,7 @@ class GatewaySettings:
     discovery_ttl: float = 2
     ollama_ttl: float = 5
     system_ttl: float = 3
-    knowledge_url: str = 'http://127.0.0.1:18789/plugins/js-knowledge'
+    knowledge_url: str = 'http://127.0.0.1:18790'
     knowledge_timeout: float = 30
     archive_home: str = str(Path.home() / '.yt-study-archive')
     archive_root: str = ''

@@ -309,3 +309,7 @@ Hub 私有配置的顶层 `allowed_hosts` 可填写额外可信 IP（例如 `["1
 8888 必须通过标记请求来源的 HTTP 反向代理发布。`ovpn-socks-proxy` 的 Nginx 配置固定覆盖 `Forwarded` / `Via` / `X-Forwarded-*`、移除 `X-Local-Console`，并拒绝 `/console-api` 路径。不能使用透明 TCP 转发来发布允许本机免登录的网关：Docker Desktop 可能使上游连接看起来来自回环地址。
 
 本机直连 `localhost:8888` 仍可自动登录；VPN 使用网关 Bearer 凭据，8899 使用独立 MCP 设备令牌。部署修复后重启 8888，清除此前签发的本机会话。管理员 `.api-key` 应使用 `0600` 权限（`chmod 600 .api-key`），不要将其或测试令牌提交 Git。
+
+模板下载使用 Hub 主机的系统 HTTP/HTTPS 代理，也可在服务 `env` 中指定 `HTTP_PROXY`、`HTTPS_PROXY`。桥接仅默认绕过 localhost、回环地址和配置的 ComfyUI 主机；不要设置 `NO_PROXY=*`，否则 GitHub 模板下载也会被强制直连。环境变更需要重启 Hub 才能作用于已有桥接子进程。
+
+常驻 Hub 的系统代理可能与交互终端不同。模板下载超时时，先核对实际桥接进程的代理；生产部署可在 ComfyUI 服务 `env` 中显式指定已验证的 HTTP 代理（本机当前使用 `http://127.0.0.1:8080`），避免系统代理切换影响下载。配置变更后通过运行中的 `8899/mcp/comfyui` 调用 `fetch_template` 验收，而不只验证独立 CLI。
