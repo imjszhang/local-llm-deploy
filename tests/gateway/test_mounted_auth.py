@@ -169,3 +169,27 @@ class MountedAuthTests(unittest.TestCase):
         for auth in ({'gateway': 'none'}, {'gateway': 'console', 'upstream': 'none'}):
             with self.assertRaises(ConfigError):
                 normalize_app('notes', {'type': 'app', 'kind': 'http', 'prefix': '/notes', 'upstream': self.url, 'auth': auth})
+
+
+class FileCredentialTests(MountedAuthTests):
+    def test_file_credential_requires_gateway_session_and_preserves_device_tokens(self):
+        token_file = self.root / 'upstream-token'
+        token_file.write_text('a' * 43)
+        self.backend.RequestHandlerClass = Echo
+        status, _ = self.request('/gateway-api/v1/apps/notes', {
+            'alias': 'Notes', 'prefix': '/notes', 'upstream': self.url,
+            'auth': {'gateway': 'console', 'upstream': 'bearer-file', 'token_file': str(token_file)},
+        }, method='PUT')
+        self.assertEqual(status, 200)
+        self.assertEqual(self.raw('/notes/status')[0], 200)
+        self.assertEqual(self.raw('/notes/api/gateway/pairings', 'POST', self.local(), '{}')[0], 401)
+        cookie = self.login()
+        status, _, body = self.raw('/notes/api/gateway/pairings', 'POST', {**self.local(), 'Cookie': cookie}, '{}')
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(body)['headers']['Authorization'], 'Bearer ' + 'a' * 43)
+        self.assertNotIn('Cookie', json.loads(body)['headers'])
+        status, _, body = self.raw('/notes/api/gateway/heartbeat', 'POST', {'Authorization': 'Bearer device-token'}, '{}')
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(body)['headers']['Authorization'], 'Bearer device-token')
+        token_file.unlink()
+        self.assertEqual(self.raw('/notes/api/gateway/devices', headers={**self.local(), 'Cookie': cookie})[0], 503)

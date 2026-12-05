@@ -335,8 +335,18 @@ def normalize_app(key: str, value: Any) -> AppSpec:
     elif cfg.get("upstream") not in (None, ""):
         raise ConfigError(f"{key}: {kind} 不能声明 upstream")
     if "auth" in cfg and cfg["auth"] is not None:
-        if kind != "http" or cfg["auth"] != {"gateway": "console", "upstream": "signed-v1"}:
-            raise ConfigError(f"{key}: HTTP app auth must use console and signed-v1")
+        auth = cfg["auth"]
+        signed = auth == {"gateway": "console", "upstream": "signed-v1"}
+        file_auth = (
+            isinstance(auth, dict)
+            and set(auth) == {"gateway", "upstream", "token_file"}
+            and auth.get("gateway") == "console"
+            and auth.get("upstream") == "bearer-file"
+            and isinstance(auth.get("token_file"), str)
+            and Path(auth["token_file"]).is_absolute()
+        )
+        if kind != "http" or not (signed or file_auth):
+            raise ConfigError(f"{key}: HTTP app auth requires console with signed-v1 or bearer-file and an absolute token_file")
     timeout = cfg.get("timeout")
     if timeout is not None and (not _finite_number(timeout) or timeout <= 0):
         raise ConfigError(f"{key}: timeout 必须是有限正数")

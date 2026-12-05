@@ -8,6 +8,7 @@ import secrets
 import ssl
 import threading
 import time
+from pathlib import Path
 from http.cookies import SimpleCookie, CookieError
 from urllib.parse import urlsplit
 
@@ -21,7 +22,9 @@ TTL = 12 * 3600
 
 
 def enabled(app):
-    return app.kind == 'http' and app.raw.get('auth') == {'gateway': 'console', 'upstream': 'signed-v1'}
+    auth = app.raw.get('auth') or {}
+    return (app.kind == 'http' and auth.get('gateway') == 'console'
+            and auth.get('upstream') in ('signed-v1', 'bearer-file'))
 
 
 def signing_key(key, app):
@@ -112,14 +115,34 @@ class MountedAppAuth:
         writer.finish()
 
     def headers(self, handler, app, target, body):
-        secret, _, _, _, authorized = self.credentials(handler, app)
         route = urlsplit(target).path
+        file_auth = (app.raw.get('auth') or {}).get('upstream') == 'bearer-file'
+        device_route = file_auth and route in ('/api/gateway/register', '/api/gateway/heartbeat', '/api/gateway/unregister')
+        public_route = file_auth and handler.command in ('GET', 'HEAD') and route in ('/', '/gateway.js', '/gateway.css', '/status', '/api/gateway/health')
+        if device_route or public_route:
+            headers = {k: v for k, v in handler.headers.items() if k.lower() not in ('cookie', 'x-gateway-proxy')}
+            headers['X-Gateway-Proxy'] = '1'
+            return headers
+        secret, _, _, _, authorized = self.credentials(handler, app)
         public = handler.command in ('GET', 'HEAD') and route in STATIC
         if not authorized and not public:
             raise RoutingError(401, '请通过统一网关登录')
         # Neither user credentials nor caller-supplied assertions reach upstream.
         headers = {k: v for k, v in handler.headers.items()
-                   if k.lower() not in ('authorization', 'cookie', HEADER.lower())}
+                   if k.lower() not in ('authorization', 'cookie', HEADER.lower(), 'x-gateway-proxy')}
+        if file_auth:
+            headers['X-Gateway-Proxy'] = '1'
+            if authorized:
+                try:
+                    token = Path(app.raw['auth']['token_file']).read_text().strip()
+                    if len(token) != 43 or not all(c.isascii() and (c.isalnum() or c in '_-') for c in token):
+                        raise ValueError()
+                except (OSError, ValueError):
+                    raise RoutingError(503, '下游应用认证文件不可用')
+                headers['Authorization'] = 'Bearer ' + token
+                parsed = urlsplit(app.upstream)
+                headers['Origin'] = f'{parsed.scheme}://{parsed.netloc}'
+            return headers
         if authorized:
             stamp, nonce = str(int(time.time())), secrets.token_hex(16)
             parsed = urlsplit(target)

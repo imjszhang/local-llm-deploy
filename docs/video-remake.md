@@ -56,3 +56,9 @@ rm ~/Library/LaunchAgents/com.local-llm-deploy.video-remake.plist
 
 CLI 删除入口后网关会在下一次注册表刷新时更新。也可以带模型 API Key 调用
 `DELETE /gateway-api/v1/apps/video-remake` 立即刷新。
+
+## 设备网关认证
+
+设备网关挂载可配置 `auth.gateway=console`、`auth.upstream=bearer-file`，并通过 `auth.token_file` 指定本机设备网关管理员令牌文件的绝对路径。文件内容只在代理服务端读取，每次已授权管理请求携带下游 Bearer 凭据。
+
+浏览器使用统一网关应用会话，遵循既有本机和可信局域网同源会话策略。匿名状态页与设备配对、心跳通道由下游分别处理，生成配对码和撤销登记需要有效应用管理会话。客户端提交的无效凭据不会回退到自动会话。凭据文件应设置为 `0600`，配置保存在本机应用登记库。
