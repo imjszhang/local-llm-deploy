@@ -53,3 +53,19 @@ python3 scripts/migrate-name.py \
 先卸载此次启动的新服务，确认没有未完成写任务。文件备份目录中 `plan.json` 的第 N 个条目对应 `NNNN.original` 原文；恢复这些原文及原文件名，移除此次创建的新版 plist，再还原目录移动和兼容链接，最后恢复原先已加载的服务。
 
 文件工具备份不包含数据库或模型数据。若切换后已经产生业务写入，不能简单用旧数据库覆盖，应先核对新增任务、提交及设备账本。迁移验收期间保留原始配置备份和旧入口，稳定后再单独清理。
+
+
+## 2026-12-06 实际切换记录
+
+GitHub 仓库已更名为 [`imjszhang/js-mesh`](https://github.com/imjszhang/js-mesh)，Mac Studio 主 checkout 为 `/Users/jszhang/github/my/js-mesh`。Mac Studio 与 MacBook Pro 的用户状态均迁移到 `~/.js-mesh`；MacBook Pro 的 Agent 安装位于 `~/.local/share/js-mesh`。两端原设备 ID、令牌和任务账本保留，没有重新配对。
+
+本次迁移了 Mac Studio 的 14 个、MacBook Pro 的 2 个项目所属 LaunchAgent。已配置的受管模型服务、统一网关、MCP Hub、Git 项目服务与 Gitea 已恢复就绪，原端口保持不变。旧 checkout、用户状态和远端安装路径保留兼容链接；旧 Python 模块、CLI 和环境变量继续兼容。SSH 主机密钥及既有 `HostKeyAlias local-llm-gitea` 保留，避免产品改名改变 SSH 信任身份。
+
+私有备份分别保存在 Mac Studio 的 `~/.js-mesh-migration-backup/20261206-023103` 和 MacBook Pro 的 `~/.js-mesh-migration-backup/20261206-023102`。备份含迁移前状态，应保留到后续使用确认稳定。
+
+实际切换补充了两项检查：
+
+- Gitea `app.ini` 顶部包含未置于 section 中的 `APP_NAME`、`RUN_USER`。默认 `configparser` 会拒绝这种格式，因此迁移保留原文件行结构，只替换已核对的路径值。
+- TTS 的 LaunchAgent 设置 `RunAtLoad=false`，`bootstrap` 后仍需显式 `kickstart`。服务已加载不代表进程已启动，最终以进程和健康状态确认恢复。
+
+迁移后的验证：Python 全量 466 项测试加迁移工具 10 项测试，无失败，22 项按条件跳过；前端 105 项测试、类型检查、ESLint 和构建一致性检查通过。两端 Agent 的状态任务成功，MacBook Pro 继续使用原设备身份完成 preview、commit、push、fetch 和干净状态核对。主动终止新版隧道后，它自动重连并完成排队任务。迁移后报告位于 `work_dir/js-mesh-migration/live-verification.json`。

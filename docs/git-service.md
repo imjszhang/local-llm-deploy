@@ -2,7 +2,7 @@
 
 Git 项目入口位于 `/projects/`。它关联项目、Gitea 私有仓库和各设备的 clone / worktree，并记录 Git 操作任务。`/git-admin/` 提供独立的服务配置、启停与日志入口。
 
-首版使用单管理员项目控制台、Gitea 账号权限、设备专用 Agent 令牌。当前部署目标为 macOS / Apple Silicon。多设备协议使用两个独立 Agent 状态目录验证，第二台真实设备按用户决定留待后续接入。实际验收结果见[本次交付记录](git-service-validation.md)。
+首版使用单管理员项目控制台、Gitea 账号权限、设备专用 Agent 令牌。当前部署目标为 macOS / Apple Silicon。多设备协议先使用两个独立 Agent 状态目录验证，随后已接入真实 MacBook Pro，并完成跨设备 Git 操作和 SSH 隧道自动重连验证。两台设备已迁移至 JS Mesh 名称与路径，保留原设备身份。实际验收结果见[本次交付记录](git-service-validation.md)。
 
 ## 安装与启动
 
@@ -64,6 +64,10 @@ npm --prefix frontend run build:projects
 ```
 
 另一台设备使用可以访问的中心地址。远端部署使用可信 HTTPS 或受保护的专用网络，Agent 默认验证证书。设备主动领取任务，中心无需主动访问设备的 HTTP 端口。
+
+当前 MacBook Pro 通过中心发起的 SSH 反向隧道接入，Agent 使用 `http://127.0.0.1:18888`，对应中心网关 `8888`；远端 loopback `3001`、`2222` 分别连接中心 Gitea HTTP、SSH。它的允许目录为 `/Users/jszhang/github`，设备状态和令牌保存在 `~/.js-mesh/git-agent`。Agent 与隧道由两端用户 LaunchAgent 管理，休眠或退出登录期间可能离线。此设备已经配对，不应再次执行 pair 覆盖现有身份。
+
+名称迁移时保留旧路径兼容链接和 Git SSH 主机信任身份。具体切换范围及回退备份见[JS Mesh 迁移记录](js-mesh-migration.md)。
 
 macOS 可为已配对的 Agent 安装独立 LaunchAgent。
 
